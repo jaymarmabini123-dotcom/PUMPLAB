@@ -1,0 +1,2905 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PumpLab — Pump.fun Trading Trainer</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0c0f14;
+  --panel: #13161c;
+  --panel2: #1a1f27;
+  --line: #2a3140;
+  --muted: #8b95a8;
+  --text: #f0f3f8;
+  --green: #00d4a1;
+  --green-dim: #00a87e;
+  --red: #ff4d6a;
+  --gold: #ffc857;
+  --blue: #4d9fff;
+  --purple: #b57bff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  font: 13px/1.4 Inter, system-ui, -apple-system, Segoe UI, Arial, sans-serif;
+  color: var(--text);
+  min-height: 100vh;
+}
+main { max-width: 1280px; margin: 0 auto; padding: 12px 14px 96px; }
+
+/* Top-left Friend Request Toast Popup (20s auto-dismiss) */
+.friend-toast-stack {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 350;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 28px));
+  pointer-events: none;
+}
+.friend-toast {
+  pointer-events: auto;
+  background: #121721;
+  border: 1px solid var(--green);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: toastIn 0.2s ease;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.friend-toast-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.friend-toast-timer {
+  font-size: 11px;
+  color: var(--gold);
+  font-weight: 700;
+  background: rgba(255, 200, 87, 0.12);
+  border: 1px solid rgba(255, 200, 87, 0.35);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+.friend-toast-body {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.friend-toast-body b { color: var(--text); }
+.friend-toast-actions {
+  display: flex;
+  gap: 6px;
+}
+.friend-toast-actions button {
+  flex: 1;
+  padding: 6px 10px;
+  font-size: 11.5px;
+}
+
+/* Full-screen Pill Loading Screen */
+.pill-loader {
+  position: fixed; inset: 0; z-index: 400;
+  background: radial-gradient(circle at 50% 35%, #14221d 0%, #090c10 75%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 22px; padding: 24px; transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+.pill-loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.pill-row { display: flex; align-items: center; gap: 16px; }
+.green-pill {
+  position: relative;
+  width: 34px; height: 84px;
+  border-radius: 999px;
+  border: 5px solid #05080c;
+  background: linear-gradient(to bottom, #ffffff 0%, #eef5f2 49.5%, #00d4a1 50.5%, #009973 100%);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65), 0 0 24px rgba(0, 212, 161, 0.25);
+  overflow: hidden;
+  animation: pillBounce 1.1s ease-in-out infinite;
+}
+.green-pill::after {
+  content: "";
+  position: absolute; left: 0; right: 0; top: 50%;
+  height: 4px; transform: translateY(-50%);
+  background: #05080c;
+}
+.green-pill:nth-child(2) { animation-delay: 0.16s; }
+.green-pill:nth-child(3) { animation-delay: 0.32s; }
+@keyframes pillBounce {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-14px); }
+}
+.loader-title { font-size: 22px; font-weight: 800; letter-spacing: 0.04em; }
+.loader-sub { color: var(--muted); font-size: 12px; }
+
+.header {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 12px; flex-wrap: wrap; padding: 10px 0 14px;
+  border-bottom: 1px solid var(--line); margin-bottom: 12px;
+}
+.logo { display: flex; align-items: center; gap: 10px; }
+.faceless-btn {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: var(--panel2); border: 1px solid var(--line);
+  display: grid; place-items: center; cursor: pointer; position: relative;
+  padding: 0;
+}
+.faceless-btn:hover { border-color: var(--green); background: #202733; }
+.invite-dot {
+  position: absolute; top: -4px; right: -4px;
+  min-width: 17px; height: 17px; border-radius: 999px;
+  background: var(--red); color: #fff; font-size: 10px; font-weight: 800;
+  display: none; align-items: center; justify-content: center; padding: 0 4px;
+}
+.invite-dot.show { display: flex; }
+.logo-mark {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, #00d4a1, #00a87e);
+  display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #04140f;
+}
+.logo h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+.logo .sub { color: var(--muted); font-size: 11px; }
+.header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.user-chip {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--panel2); border: 1px solid var(--line);
+  border-radius: 999px; padding: 5px 12px 5px 6px; font-size: 12px;
+}
+.avatar {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: linear-gradient(135deg, #4d9fff, #b57bff);
+  display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff;
+}
+.pill {
+  border: 1px solid var(--line); border-radius: 999px;
+  padding: 5px 10px; color: var(--green); font-size: 11px; font-weight: 600;
+  background: rgba(0,212,161,.08);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px; margin-bottom: 12px;
+}
+.stat {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 10px 12px;
+}
+.stat small { color: var(--muted); display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .03em; }
+.stat strong { display: block; font-size: 16px; margin-top: 3px; font-weight: 700; }
+.pos { color: var(--green); } .neg { color: var(--red); }
+.panel {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 12px; margin-bottom: 10px;
+}
+.panel-title { font-size: 13px; font-weight: 650; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+.charthead {
+  display: flex; justify-content: space-between; gap: 8px;
+  flex-wrap: wrap; align-items: flex-start; margin-bottom: 8px;
+}
+.price-big { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+.chg-up { color: var(--green); } .chg-down { color: var(--red); }
+.meta-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.tag {
+  display: inline-block; padding: 2px 7px; border-radius: 5px;
+  background: var(--panel2); color: var(--muted); font-size: 10px; font-weight: 600;
+}
+.chart-wrap {
+  position: relative; width: 100%; height: 440px; min-height: 260px; max-height: 85vh;
+  display: flex; flex-direction: column;
+}
+canvas {
+  width: 100%; height: 100%; display: block;
+  background: #0a0d12; border: 1px solid var(--line);
+  border-radius: 10px; cursor: crosshair; touch-action: none;
+}
+.resize-handle {
+  height: 14px; display: flex; align-items: center; justify-content: center;
+  cursor: ns-resize; touch-action: none; margin-top: 2px; user-select: none;
+}
+.resize-handle::after {
+  content: ""; width: 48px; height: 4px; border-radius: 99px; background: #3a4558;
+}
+.draw-delete-btn {
+  position: absolute;
+  z-index: 25;
+  transform: translate(-50%, -120%);
+  background: #ff4d6a;
+  color: #fff;
+  border: 1px solid #ff99ab;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+  display: none;
+}
+.draw-delete-btn.show { display: inline-block; }
+.toolbar, .controls, .trade-row, .row {
+  display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center;
+}
+button {
+  border: 1px solid var(--line); background: var(--panel2);
+  color: var(--text); padding: 7px 11px; border-radius: 7px;
+  font-weight: 600; cursor: pointer; font-size: 12px;
+}
+button:hover:not(:disabled) { filter: brightness(1.12); border-color: #3a4558; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.tool-active { background: rgba(0,212,161,.15); border-color: var(--green); color: var(--green); }
+.primary { background: var(--green); color: #04140f; border-color: var(--green); }
+.buy { background: var(--green-dim); border-color: var(--green); color: #fff; }
+.sell { background: #c73a52; border-color: var(--red); color: #fff; }
+.limit-btn { background: rgba(77,159,255,.2); border-color: var(--blue); color: #9cd0ff; }
+.ghost { background: transparent; }
+.hint { color: var(--muted); font-size: 11px; margin-top: 6px; line-height: 1.4; }
+input[type=number], input[type=text], input[type=password], select {
+  background: #0a0d12; border: 1px solid var(--line);
+  color: var(--text); padding: 8px 10px; border-radius: 7px; font-size: 12px;
+}
+input[type=number] { width: 100px; }
+input.wide { width: 160px; }
+.color-swatch {
+  width: 22px; height: 22px; border-radius: 5px; border: 2px solid transparent;
+  cursor: pointer; display: inline-block;
+}
+.color-swatch.active { border-color: #fff; }
+.grid-2 { display: grid; grid-template-columns: 1.1fr .9fr; gap: 10px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+@media (max-width: 900px) {
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .chart-wrap { height: 340px; }
+}
+.trade-log, .callout-log {
+  max-height: 130px; overflow-y: auto; font-size: 11px;
+  margin-top: 8px; background: #0a0d12; border-radius: 8px;
+  padding: 8px; border: 1px solid var(--line);
+}
+.trade-log div, .callout-log div { padding: 3px 0; border-bottom: 1px solid #1a1f27; }
+.analysis-box {
+  background: #0a0d12; border: 1px solid var(--line);
+  border-radius: 8px; padding: 10px; font-size: 12px; line-height: 1.5;
+}
+.analysis-box b { color: var(--green); }
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(0,0,0,.78);
+  display: none; align-items: center; justify-content: center; z-index: 140; padding: 14px;
+}
+.modal-bg.show { display: flex; }
+.modal {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 14px; padding: 22px; width: min(480px, 95vw);
+  box-shadow: 0 20px 60px #000a; max-height: 90vh; overflow-y: auto;
+}
+.modal h2 { font-size: 19px; margin-bottom: 6px; }
+.modal p { color: var(--muted); font-size: 12px; margin-bottom: 14px; line-height: 1.45; }
+.auth-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+.auth-tabs button { flex: 1; }
+.auth-error {
+  background: rgba(255,77,106,.14); border: 1px solid rgba(255,77,106,.45);
+  color: #ff99ab; border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  margin-bottom: 12px; display: none;
+}
+.auth-error.show { display: block; }
+.field { margin-bottom: 11px; }
+.field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+.field input { width: 100%; }
+.stars { color: var(--gold); letter-spacing: 2px; }
+footer { color: var(--muted); font-size: 10px; text-align: center; margin-top: 16px; line-height: 1.5; }
+.views-bar { font-size: 11px; color: var(--muted); }
+.views-bar b { color: var(--text); }
+body.fake-fs { background: var(--bg); overflow: auto !important; }
+body.fake-fs main { max-width: 100%; width: 100%; padding: 12px 18px 90px; }
+body.fake-fs .chart-wrap { height: min(62vh, 620px); }
+.popup-bg {
+  position: fixed; inset: 0; background: rgba(0,0,0,.78);
+  display: none; align-items: center; justify-content: center; z-index: 260;
+}
+.popup-bg.show { display: flex; }
+.popup {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 14px; padding: 22px 26px; width: min(360px, 92vw);
+  text-align: center; box-shadow: 0 20px 50px #000c;
+}
+.popup h3 { font-size: 20px; margin-bottom: 8px; }
+.popup p { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+.popup.won h3 { color: var(--green); }
+.popup.lost h3 { color: var(--red); }
+.popup.time h3 { color: var(--gold); }
+.score-list { font-size: 12px; line-height: 1.6; }
+.score-list div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid #1a1f27; padding: 3px 0; }
+.teacher-panel {
+  position: fixed; top: 0; right: 0; width: min(360px, 92vw); height: 100vh;
+  background: #0f1319; border-left: 1px solid var(--line);
+  box-shadow: -12px 0 40px #0008; z-index: 80;
+  transform: translateX(105%); transition: transform .28s ease;
+  display: flex; flex-direction: column;
+}
+.teacher-panel.open { transform: translateX(0); }
+.teacher-head { display: flex; align-items: center; gap: 10px; padding: 14px; border-bottom: 1px solid var(--line); }
+.teacher-avatar {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: linear-gradient(135deg, #00d4a1, #4d9fff);
+  display: grid; place-items: center; font-size: 18px; flex-shrink: 0;
+}
+.teacher-body { flex: 1; overflow-y: auto; padding: 12px 14px 24px; font-size: 12.5px; line-height: 1.55; }
+.teacher-body .bubble { background: #1a1f27; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+.teacher-close { margin-left: auto; background: transparent; border: 1px solid var(--line); color: var(--muted); padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+
+.lock-overlay {
+  position: fixed; inset: 0;
+  background: rgba(8, 10, 15, 0.94);
+  backdrop-filter: blur(6px);
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 210; text-align: center; padding: 20px; user-select: none;
+}
+.lock-overlay.show { display: flex; }
+.spinner {
+  width: 54px; height: 54px; border: 4px solid rgba(255,255,255,0.12);
+  border-top-color: var(--green); border-radius: 50%;
+  animation: spin 0.9s linear infinite; margin-bottom: 18px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.countdown-num { font-size: 120px; font-weight: 900; line-height: 1; color: var(--gold); text-shadow: 0 0 40px rgba(255,200,87,0.5); }
+
+.floating-menu-btn {
+  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 90;
+  display: flex; align-items: center; gap: 8px; padding: 10px 26px; border-radius: 999px;
+  background: linear-gradient(135deg, #00d4a1, #00a87e); color: #04140f;
+  border: 2px solid rgba(255,255,255,0.22);
+  box-shadow: 0 10px 30px rgba(0,212,161,0.35), 0 4px 12px rgba(0,0,0,0.6);
+  cursor: pointer;
+}
+.floating-menu-btn h4 { font-size: 15px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin: 0; }
+
+.menu-modal { width: min(760px, 95vw); }
+.mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+.mode-card {
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px; display: flex; flex-direction: column; gap: 8px; cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s, background 0.15s;
+}
+.mode-card:hover:not(.locked) { border-color: var(--green); transform: translateY(-2px); background: #1f2631; }
+.mode-card.active-mode { border-color: var(--green); box-shadow: 0 0 0 1px rgba(0,212,161,0.35); }
+.mode-card.locked { opacity: 0.55; cursor: not-allowed; }
+.mode-card-head { display: flex; align-items: center; gap: 12px; }
+.mode-icon-box {
+  width: 50px; height: 50px; border-radius: 12px; background: #0d1117;
+  border: 1px solid var(--line); display: grid; place-items: center; flex-shrink: 0; font-size: 22px;
+}
+.mode-card h5 { font-size: 14px; font-weight: 700; }
+.mode-card .mode-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-top: 3px; }
+.mode-card p { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+
+.custom-box {
+  margin-top: 14px; background: #0d1117; border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px;
+}
+.arena-hud {
+  display: none; background: linear-gradient(90deg, #161b24, #1c1520);
+  border: 1px solid rgba(255,77,106,0.45); border-radius: 12px;
+  padding: 12px 14px; margin-bottom: 12px;
+}
+.arena-hud.show { display: block; }
+.arena-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.arena-stats { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.arena-pill { background: #0a0d12; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; }
+.arena-pill.timer { color: var(--gold); border-color: rgba(255,200,87,0.4); }
+.arena-pill.alive { color: var(--green); border-color: rgba(0,212,161,0.4); }
+.arena-pill.spectate { color: var(--red); border-color: rgba(255,77,106,0.5); background: rgba(255,77,106,0.12); }
+.leaderboard-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  gap: 6px; max-height: 150px; overflow-y: auto;
+  background: #0a0d12; border: 1px solid var(--line); border-radius: 8px; padding: 8px;
+}
+.lb-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; padding: 4px 7px; border-radius: 6px; background: #141923; }
+.lb-row.me { border: 1px solid var(--green); background: rgba(0,212,161,0.12); }
+.lb-row.out { opacity: 0.4; text-decoration: line-through; }
+
+.friend-row, .lb-player-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 8px; background: #0a0d12; border: 1px solid var(--line);
+  margin-bottom: 6px; font-size: 12px;
+}
+.los-hidden { display: none !important; }
+
+/* Custom Game Chat Drawer */
+.chat-drawer {
+  position: fixed; right: 16px; bottom: 76px; width: min(350px, 92vw);
+  background: var(--panel); border: 1px solid var(--green); border-radius: 14px;
+  box-shadow: 0 18px 45px #000b; z-index: 120; display: none; flex-direction: column;
+  max-height: 420px;
+}
+.chat-drawer.open { display: flex; }
+.chat-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 14px; border-bottom: 1px solid var(--line); font-weight: 700;
+}
+.chat-messages {
+  flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px;
+  min-height: 200px;
+}
+.chat-msg { background: #0a0d12; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 12px; }
+.chat-msg b { color: var(--green); }
+.chat-form { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--line); }
+.chat-form input { flex: 1; }
+
+/* Quiz Battle Modal & Arena */
+.quiz-modal { width: min(640px, 95vw); }
+.quiz-hud {
+  display: none;
+  background: linear-gradient(145deg, #111624, #191229);
+  border: 1px solid rgba(181, 123, 255, 0.65);
+  border-radius: 16px;
+  padding: 22px 24px;
+  margin: 12px 0 24px;
+  min-height: 70vh;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+body.quiz-active .stats,
+body.quiz-active section.panel,
+body.quiz-active .grid-2,
+body.quiz-active .grid-3,
+body.quiz-active footer,
+body.quiz-active #arenaHud {
+  display: none !important;
+}
+.quiz-hud.show { display: block; }
+.quiz-top {
+  display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+}
+.quiz-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; flex-wrap: wrap; margin-bottom: 10px; font-size: 12px;
+}
+.quiz-q-box {
+  background: #0a0d12; border: 1px solid var(--line); border-radius: 10px;
+  padding: 14px; margin-bottom: 12px;
+}
+.quiz-q-num { font-size: 11px; color: var(--purple); font-weight: 700; text-transform: uppercase; }
+.quiz-q-text { font-size: 16px; font-weight: 700; margin-top: 4px; line-height: 1.4; }
+.quiz-choices {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+@media (max-width: 640px) { .quiz-choices { grid-template-columns: 1fr; } }
+.quiz-choice-btn {
+  text-align: left; padding: 12px 14px; border-radius: 9px;
+  background: var(--panel2); border: 1px solid var(--line);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.quiz-choice-btn:hover:not(:disabled) { border-color: var(--purple); background: #202536; }
+.quiz-choice-btn.correct { border-color: var(--green); background: rgba(0,212,161,0.18); color: var(--green); }
+.quiz-choice-btn.wrong { border-color: var(--red); background: rgba(255,77,106,0.18); color: #ff99ab; }
+.quiz-scores {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px;
+  margin-top: 10px;
+}
+
+</style>
+</head>
+<body>
+
+<!-- Top-Left Friend Request Toast Container (20s auto-dismiss) -->
+<div class="friend-toast-stack" id="friendToastStack" aria-live="polite"></div>
+
+<!-- Full-Screen Green & White Capsule Pill Loading Screen -->
+<div class="pill-loader" id="pillLoader" aria-label="Loading PumpLab">
+  <div class="pill-row">
+    <div class="green-pill"></div>
+    <div class="green-pill"></div>
+    <div class="green-pill"></div>
+  </div>
+  <div class="loader-title">PumpLab</div>
+  <div class="loader-sub">Loading trading engine & accounts…</div>
+</div>
+
+<main>
+  <div class="header">
+    <div class="logo">
+      <button class="faceless-btn" id="friendsBtn" title="Friends & Invites" aria-label="Friends and Invites">
+        <span class="invite-dot" id="inviteBadge">0</span>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+          <circle cx="12" cy="7.5" r="4.2"/>
+          <path d="M4.2 20.5c0-4.1 3.5-6.8 7.8-6.8s7.8 2.7 7.8 6.8v.5H4.2v-.5z"/>
+        </svg>
+      </button>
+      <div class="logo-mark">P</div>
+      <div>
+        <h1>PumpLab</h1>
+        <div class="sub">Pump.fun style paper trainer · $DEMO</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <button id="leaderboardBtn" class="ghost">🏆 Leaderboard</button>
+      <div class="views-bar">👁 <b id="botViews">0</b> bot views</div>
+      <div class="pill" id="modeBadgeHeader">PAPER TRADE · NO REAL $</div>
+      <div class="user-chip" id="userChip" style="display:none">
+        <div class="avatar" id="avatar">?</div>
+        <span id="userName">Trader</span>
+        <button class="ghost" id="logoutBtn" style="padding:2px 7px;font-size:11px">Log out</button>
+      </div>
+      <button id="loginBtn" class="primary">PumpLab Log In / Sign Up</button>
+    </div>
+  </div>
+
+  <section class="arena-hud" id="arenaHud">
+    <div class="arena-top">
+      <div>
+        <strong id="arenaTitle" style="font-size:15px">⚔ Last One Standing</strong>
+        <div style="font-size:11px;color:var(--muted)" id="arenaSub">Real PumpLab players only · No bots allowed</div>
+      </div>
+      <div class="arena-stats">
+        <div class="arena-pill alive">Alive: <span id="arenaAlive">1</span>/20</div>
+        <div class="arena-pill timer">⏳ Timer: <span id="arenaTimer">20:00</span></div>
+        <button id="customChatBtn" class="primary" style="display:none">💬 Chat</button>
+        <div class="arena-pill spectate" id="spectateBanner" style="display:none">👁 SPECTATING: <span id="spectateName">—</span></div>
+        <button id="exitArenaBtn" class="ghost" style="border-color:var(--red);color:var(--red)">Exit to Paper</button>
+      </div>
+    </div>
+    <div class="leaderboard-grid" id="arenaLeaderboard"></div>
+  </section>
+
+  
+  <section class="quiz-hud" id="quizHud">
+    <div class="quiz-top">
+      <div>
+        <strong id="quizTitle" style="font-size:15px">🧠 Quiz Battle</strong>
+        <div style="font-size:11px;color:var(--muted)" id="quizSub">100 random trading & crypto questions · 4 choices</div>
+      </div>
+      <div class="arena-stats">
+        <div class="arena-pill alive">Q: <span id="quizQNum">1</span>/100</div>
+        <div class="arena-pill timer">Score: <span id="quizScore">0</span></div>
+        <div class="arena-pill" id="quizStakePill">Stake/Q: $<input type="number" id="quizStakeInput" value="10" min="1" step="1" style="width:62px;padding:2px 6px;font-size:11px;margin-left:4px"></div>
+        <div class="arena-pill" id="quizOppPill">Opponent: <span id="quizOppScore">0</span></div>
+        <button id="exitQuizBtn" class="ghost" style="border-color:var(--red);color:var(--red)">Exit Quiz</button>
+      </div>
+    </div>
+    <div class="quiz-q-box">
+      <div class="quiz-q-num" id="quizCategory">CATEGORY</div>
+      <div class="quiz-q-text" id="quizQuestionText">Loading question…</div>
+    </div>
+    <div class="quiz-choices" id="quizChoices"></div>
+    <div class="hint" id="quizFeedback">Pick one of the 4 choices to score points.</div>
+    <div class="quiz-scores" id="quizScores"></div>
+  </section>
+
+  <div class="stats">
+    <div class="stat"><small>Cash</small><strong id="cash">100.00</strong></div>
+    <div class="stat"><small>Tokens</small><strong id="position">0</strong></div>
+    <div class="stat"><small>Avg Entry</small><strong id="avgEntry">—</strong></div>
+    <div class="stat"><small>Unrealized</small><strong id="uPnl">0.00</strong></div>
+    <div class="stat"><small>Realized</small><strong id="rPnl">0.00</strong></div>
+    <div class="stat"><small>Equity</small><strong id="equity">100.00</strong></div>
+    <div class="stat"><small>Trades</small><strong id="tradeCount">0</strong></div>
+    <div class="stat"><small>Session time</small><strong id="sessionTime">0m</strong></div>
+  </div>
+
+  <section class="panel">
+    <div class="charthead">
+      <div style="display:flex;gap:12px;align-items:flex-start">
+        <img id="coinImg" src="" alt="coin" width="48" height="48" style="border-radius:50%;border:2px solid var(--line);background:#1a1f27;object-fit:cover;flex-shrink:0">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span id="coinName" style="font-weight:800;font-size:15px">$DEMO</span>
+            <span id="coinTicker" class="tag">DEMO</span>
+          </div>
+          <div style="margin-top:2px">
+            <span class="price-big" id="priceBig">$0.0000</span>
+            <span id="priceChg" class="chg-up"> +0.00%</span>
+          </div>
+          <div class="meta-row">
+            <span class="tag" id="scenario">#1</span>
+            <span class="tag" id="trendTag">—</span>
+            <span class="tag" id="volTag">Vol</span>
+            <span class="tag" id="zoomTag">Zoom 1.0x</span>
+          </div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;color:var(--muted)">sim Pump.fun · fake coin</div>
+        <div id="mcap" style="font-size:12px;margin-top:2px;font-weight:600">MC: —</div>
+        <div id="posLineHint" style="font-size:11px;color:var(--muted);margin-top:4px"></div>
+      </div>
+    </div>
+
+    <div class="chart-wrap" id="chartWrap">
+      <canvas id="chart" width="1200" height="460"></canvas>
+      <button type="button" class="draw-delete-btn" id="drawDeleteBtn">Delete</button>
+    </div>
+    <div class="resize-handle" id="resizeHandle" title="Drag up/down to resize chart"></div>
+
+    <div class="toolbar">
+      <span style="color:var(--muted);font-size:11px">Draw:</span>
+      <button id="toolNone" class="tool-active">Cursor</button>
+      <button id="toolTrend">Trend</button>
+      <button id="toolRay">Ray</button>
+      <button id="toolHoriz">Horiz</button>
+      <button id="toolVert">Vert</button>
+      <button id="toolRect">Rect</button>
+      <button id="toolFib">Fib</button>
+      <button id="toolChannel">Channel</button>
+      <button id="undoLine">Undo</button>
+      <button id="clearLines">Clear</button>
+      <span style="color:var(--muted);font-size:11px;margin-left:6px">Color:</span>
+      <span class="color-swatch active" data-c="#e0aaff" style="background:#e0aaff"></span>
+      <span class="color-swatch" data-c="#7aa2ff" style="background:#7aa2ff"></span>
+      <span class="color-swatch" data-c="#00d4a1" style="background:#00d4a1"></span>
+      <span class="color-swatch" data-c="#ff4d6a" style="background:#ff4d6a"></span>
+      <span class="color-swatch" data-c="#ffc857" style="background:#ffc857"></span>
+      <span class="color-swatch" data-c="#ff9f43" style="background:#ff9f43"></span>
+      <span class="color-swatch" data-c="#ffffff" style="background:#ffffff"></span>
+    </div>
+
+    <div class="toolbar">
+      <span style="color:var(--muted);font-size:11px">Indicators:</span>
+      <button id="toggleMA" class="tool-active">MA (9/21)</button>
+      <button id="toggleEMA">EMA (12/26)</button>
+      <button id="toggleBB">Bollinger</button>
+      <button id="toggleVWAP">VWAP</button>
+      <button id="toggleRSI">RSI (14)</button>
+      <button id="toggleSound" class="tool-active" style="margin-left:auto">🔊 Sound ON</button>
+    </div>
+
+    <div class="controls" id="chartControls">
+      <button id="pause" class="primary">▶ Start scenario</button>
+      <button id="next" class="los-only-hide">↻ New scenario</button>
+      <button id="reveal" class="los-only-hide">Reveal future</button>
+      <button id="resetViewBtn">⟲ Reset view</button>
+      <button id="fullscreenBtn">⛶ Fullscreen</button>
+      <span class="los-only-hide" style="color:var(--muted);font-size:11px;margin-left:4px">Speed:</span>
+      <input type="range" id="speedSlider" class="los-only-hide" min="0.1" max="5" step="0.1" value="1" style="width:110px;accent-color:var(--green);cursor:pointer">
+      <span id="speedLabel" class="los-only-hide" style="font-size:11px;font-weight:700;color:var(--green);min-width:32px">1.0x</span>
+      <button id="spd01" class="los-only-hide">0.1x</button>
+      <button id="spd1" class="tool-active los-only-hide">1x</button>
+      <button id="spd2" class="los-only-hide">2x</button>
+      <button id="spd5" class="los-only-hide">5x</button>
+    </div>
+    <p class="hint">Pinch / Wheel to zoom in & out · Drag left/right to pan (no up/down pan) · Double-click to reset view · Click & hold drawings to move (3x click for Delete) · Drag TP, SL, or LIMIT lines.</p>
+  </section>
+
+  <div class="grid-2">
+    <section class="panel">
+      <div class="panel-title">Paper Trade · $DEMO</div>
+      <div class="trade-row">
+        <label style="color:var(--muted);font-size:11px">$ Amount</label>
+        <input type="number" id="tradeUsd" value="50" min="10" step="10">
+        <button class="buy" id="buyBtn">Buy</button>
+        <button class="sell" id="sellBtn">Sell 100%</button>
+      </div>
+      <div class="trade-row">
+        <button id="sell25">Sell 25%</button>
+        <button id="sell50">Sell 50%</button>
+        <button id="resetMoney">Reset cash ($100)</button>
+      </div>
+      <div class="trade-row" style="margin-top:10px">
+        <label style="color:var(--muted);font-size:11px">Take Profit %</label>
+        <input type="number" id="tpPct" value="15" min="1" step="1" style="width:70px">
+        <label style="color:var(--muted);font-size:11px">Stop Loss %</label>
+        <input type="number" id="slPct" value="8" min="1" step="1" style="width:70px">
+        <button id="setTPSL">Set TP / SL</button>
+        <button id="clearTPSL">Clear</button>
+      </div>
+      <div class="trade-row" style="margin-top:10px">
+        <label style="color:var(--muted);font-size:11px">Auto Limit Buy (-%)</label>
+        <input type="number" id="limitPct" value="5" min="0.5" max="90" step="0.5" style="width:70px">
+        <button class="limit-btn" id="setLimitBtn">Set Auto Limit</button>
+        <button class="ghost" id="clearLimitBtn">Clear Limit</button>
+      </div>
+      <div class="hint" id="limitHint">Auto Limit inactive · When candle touches the blue LIMIT line, it buys automatically.</div>
+      <div class="hint" id="tpslHint">TP/SL inactive</div>
+      <div id="posInfo" class="hint">No position</div>
+      <div class="trade-log" id="tradeLog"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-title">Callout Practice <span style="font-weight:500;color:var(--muted);font-size:11px">Bot rates 1–5★</span></div>
+      <div class="row">
+        <select id="callDir">
+          <option value="UP">Bullish / Long</option>
+          <option value="DOWN">Bearish / Short</option>
+          <option value="SIDEWAYS">Sideways / Range</option>
+        </select>
+        <input type="text" id="callText" class="wide" placeholder="Your callout reason…">
+        <button id="submitCall" class="primary">Submit callout</button>
+      </div>
+      <div class="analysis-box" id="callFeedback" style="margin-top:8px">Submit a callout. Bot scores structure quality 1 (bad) → 5 (perfect).</div>
+      <div class="callout-log" id="calloutLog"></div>
+      <div style="margin-top:10px;font-size:11px;color:var(--muted)">
+        Quiz:
+        <button id="guessUp" style="padding:4px 8px">UP</button>
+        <button id="guessDown" style="padding:4px 8px">DOWN</button>
+        <button id="guessSide" style="padding:4px 8px">SIDE</button>
+        · Acc <span id="accuracy">—</span> (<span id="correct">0</span>/<span id="played">0</span>)
+      </div>
+    </section>
+  </div>
+
+  <div class="grid-3">
+    <section class="panel">
+      <div class="panel-title">Account stats</div>
+      <div class="analysis-box" id="accountStats">Sign in to a PumpLab account to track trades, profit, losses & time.</div>
+    </section>
+    <section class="panel">
+      <div class="panel-title">Live analysis</div>
+      <div class="analysis-box" id="analysisBox">—</div>
+    </section>
+    <section class="panel">
+      <div class="panel-title">Bot views</div>
+      <div class="analysis-box" id="viewsBox">Views grow slowly from activity (trades, callouts, play time).</div>
+    </section>
+  </div>
+
+  <footer>
+    Educational simulator only. $DEMO is fake. No real Pump.fun connection or real money.<br>
+    PumpLab accounts, friends, invites, and real-player leaderboards are stored locally in this browser (localStorage).
+  </footer>
+</main>
+
+<!-- Matchmaking Overlay -->
+<div class="lock-overlay" id="matchmakingOverlay">
+  <div class="spinner"></div>
+  <h2 style="font-size:24px;margin-bottom:8px">Looking for PumpLab players...</h2>
+  <p style="color:var(--muted);font-size:14px;margin-bottom:14px" id="matchmakingStatus">Searching real-player lobby (1/20 accounts)</p>
+  <div style="font-size:18px;font-weight:700;color:var(--gold);margin-bottom:20px" id="matchmakingTimer">00:30</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+    <button id="mmInviteBtn" class="primary">✉ Invite Friends</button>
+    <button id="cancelMatchmakingBtn" class="ghost" style="border-color:var(--red);color:var(--red)">Exit</button>
+  </div>
+</div>
+
+<!-- 3-2-1 Countdown Overlay -->
+<div class="lock-overlay" id="countdownOverlay">
+  <div style="font-size:16px;font-weight:700;letter-spacing:0.12em;color:var(--muted);text-transform:uppercase;margin-bottom:12px">Battle Starting In</div>
+  <div class="countdown-num" id="countdownNum">3</div>
+  <p style="color:var(--muted);font-size:13px;margin-top:16px">Screen locked until countdown hits 0!</p>
+</div>
+
+<!-- Floating Mode Menu Button -->
+<button class="floating-menu-btn" id="openMenuBtn" aria-label="Open PumpLab Mode Menu">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+    <line x1="3" y1="6" x2="21" y2="6"/>
+    <line x1="3" y1="12" x2="21" y2="12"/>
+    <line x1="3" y1="18" x2="21" y2="18"/>
+  </svg>
+  <h4>Menu</h4>
+</button>
+
+<!-- PumpLab Mode Menu Modal -->
+<div class="modal-bg" id="menuModal">
+  <div class="modal menu-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+      <h2>PumpLab · Mode Menu</h2>
+      <button class="ghost" id="closeMenuBtn" style="padding:4px 10px">✕ Close</button>
+    </div>
+    <p id="menuSubtitle">Choose Paper Trade, Last One Standing, or configure a Custom game with your own timer and friend invites.</p>
+    <div class="mode-grid">
+      <div class="mode-card" id="modeLosOnline">
+        <div class="mode-card-head">
+          <div class="mode-icon-box">⚔️</div>
+          <div>
+            <h5>1. Last One Standing Online</h5>
+            <span class="mode-badge" style="background:rgba(0,212,161,0.16);color:var(--green)">REAL ACCOUNTS ONLY · 20:00</span>
+          </div>
+        </div>
+        <p>Only registered PumpLab accounts can join — zero bots allowed. 20:00 rugpull timer. No scenario button.</p>
+      </div>
+
+      <div class="mode-card" id="modeLosBot">
+        <div class="mode-card-head">
+          <div class="mode-icon-box">🤖</div>
+          <div>
+            <h5>2. Last One Standing Bot</h5>
+            <span class="mode-badge" style="background:rgba(255,77,106,0.16);color:var(--red)">19 BOTS · 20:00</span>
+          </div>
+        </div>
+        <p>You vs 19 bots with $100. Hit Stop Loss and you're out. 20:00 rugpull timer. No scenario button.</p>
+      </div>
+
+      <div class="mode-card active-mode" id="modePaper">
+        <div class="mode-card-head">
+          <div class="mode-icon-box">📄</div>
+          <div>
+            <h5>3. Paper Trade</h5>
+            <span class="mode-badge" style="background:rgba(77,159,255,0.16);color:var(--blue)">13 SCENARIOS · $100</span>
+          </div>
+        </div>
+        <p>Classic PumpLab trainer with expanded scenarios, Coach Bot reviews, drawings, indicators, and no chart timer.</p>
+      </div>
+
+      <div class="mode-card" id="modeCustomCard">
+        <div class="mode-card-head">
+          <div class="mode-icon-box">🎛️</div>
+          <div>
+            <h5>4. Custom</h5>
+            <span class="mode-badge" style="background:rgba(255,200,87,0.16);color:var(--gold)">CUSTOM TIMER · CHAT · INVITE</span>
+          </div>
+        </div>
+        <p>Pick your own timer duration, invite friends from your PumpLab friend list, and unlock live match chat.</p>
+      </div>
+    </div>
+
+    
+      <div class="mode-card" id="modeQuizOnline">
+        <div class="mode-card-head">
+          <div class="mode-icon-box">🌐</div>
+          <div>
+            <h5>5. Quiz Battle Online</h5>
+            <span class="mode-badge" style="background:rgba(181,123,255,0.18);color:var(--purple)">100 Qs · 4 CHOICES · ONLINE</span>
+          </div>
+        </div>
+        <p>Compete in a 100-question random trading & crypto quiz battle against online PumpLab players with 4 choices each.</p>
+      </div>
+
+      <div class="mode-card" id="modeQuizBot">
+        <div class="mode-card-head">
+          <div class="mode-icon-box">🧠</div>
+          <div>
+            <h5>6. Quiz Battle Bot</h5>
+            <span class="mode-badge" style="background:rgba(0,212,161,0.16);color:var(--green)">100 Qs · 4 CHOICES · VS BOT</span>
+          </div>
+        </div>
+        <p>1v1 100-question random quiz battle against AI trading bots. 4 multiple-choice answers per question.</p>
+      </div>
+      <div class="mode-card" data-gm="7" id="modeGm7">
+        <div class="mode-card-head"><div class="mode-icon-box">⚡</div><div><h5>7. Speed Scalper</h5><span class="mode-badge" style="background:rgba(0,212,161,0.16);color:var(--green)">FAST TAPE</span></div></div>
+        <p>Rapid-fire micro-swings for quick entries and exits.</p>
+      </div>
+      <div class="mode-card" data-gm="8" id="modeGm8">
+        <div class="mode-card-head"><div class="mode-icon-box">🪤</div><div><h5>8. Rug Survival</h5><span class="mode-badge" style="background:rgba(255,77,106,0.16);color:var(--red)">HIGH RISK</span></div></div>
+        <p>Sudden dumps test your stop-loss discipline.</p>
+      </div>
+      <div class="mode-card" data-gm="9" id="modeGm9">
+        <div class="mode-card-head"><div class="mode-icon-box">🚀</div><div><h5>9. Moonshot Sprint</h5><span class="mode-badge" style="background:rgba(77,159,255,0.16);color:var(--blue)">BREAKOUT</span></div></div>
+        <p>Momentum-heavy launches with aggressive upside.</p>
+      </div>
+      <div class="mode-card" data-gm="10" id="modeGm10">
+        <div class="mode-card-head"><div class="mode-icon-box">🎯</div><div><h5>10. Sniper Entry</h5><span class="mode-badge" style="background:rgba(255,200,87,0.16);color:var(--gold)">PRECISION</span></div></div>
+        <p>Focus on clean pullbacks and limit fills.</p>
+      </div>
+      <div class="mode-card" data-gm="11" id="modeGm11">
+        <div class="mode-card-head"><div class="mode-icon-box">🌊</div><div><h5>11. Whale Waves</h5><span class="mode-badge" style="background:rgba(181,123,255,0.18);color:var(--purple)">VOLATILE</span></div></div>
+        <p>Big liquidity pushes and sharp reversals.</p>
+      </div>
+      <div class="mode-card" data-gm="12" id="modeGm12">
+        <div class="mode-card-head"><div class="mode-icon-box">🛡️</div><div><h5>12. Diamond Hands</h5><span class="mode-badge" style="background:rgba(0,212,161,0.16);color:var(--green)">HOLD</span></div></div>
+        <p>Ride multi-wave swings without overtrading.</p>
+      </div>
+      <div class="mode-card" data-gm="13" id="modeGm13">
+        <div class="mode-card-head"><div class="mode-icon-box">📉</div><div><h5>13. Bear Trap</h5><span class="mode-badge" style="background:rgba(255,77,106,0.16);color:var(--red)">REVERSAL</span></div></div>
+        <p>Fake breakdowns before trend continuation.</p>
+      </div>
+      <div class="mode-card" data-gm="14" id="modeGm14">
+        <div class="mode-card-head"><div class="mode-icon-box">📈</div><div><h5>14. Bull Trap</h5><span class="mode-badge" style="background:rgba(255,200,87,0.16);color:var(--gold)">FADE</span></div></div>
+        <p>Fake breakouts that punish late FOMO.</p>
+      </div>
+      <div class="mode-card" data-gm="15" id="modeGm15">
+        <div class="mode-card-head"><div class="mode-icon-box">⏱️</div><div><h5>15. Time Attack</h5><span class="mode-badge" style="background:rgba(77,159,255,0.16);color:var(--blue)">CLOCK</span></div></div>
+        <p>Maximize equity before the clock runs out.</p>
+      </div>
+      <div class="mode-card" data-gm="16" id="modeGm16">
+        <div class="mode-card-head"><div class="mode-icon-box">🔥</div><div><h5>16. Streak Hunter</h5><span class="mode-badge" style="background:rgba(0,212,161,0.16);color:var(--green)">STREAK</span></div></div>
+        <p>Chain profitable exits to build momentum.</p>
+      </div>
+      <div class="mode-card" data-gm="17" id="modeGm17">
+        <div class="mode-card-head"><div class="mode-icon-box">🧊</div><div><h5>17. Range Master</h5><span class="mode-badge" style="background:rgba(181,123,255,0.18);color:var(--purple)">RANGE</span></div></div>
+        <p>Buy support and sell resistance inside a box.</p>
+      </div>
+      <div class="mode-card" data-gm="18" id="modeGm18">
+        <div class="mode-card-head"><div class="mode-icon-box">🧨</div><div><h5>18. Volatility Gauntlet</h5><span class="mode-badge" style="background:rgba(255,77,106,0.16);color:var(--red)">EXTREME</span></div></div>
+        <p>Wide wicks and fast price action.</p>
+      </div>
+      <div class="mode-card" data-gm="19" id="modeGm19">
+        <div class="mode-card-head"><div class="mode-icon-box">🎲</div><div><h5>19. Chaos Roulette</h5><span class="mode-badge" style="background:rgba(255,200,87,0.16);color:var(--gold)">RANDOM</span></div></div>
+        <p>Unpredictable regime shifts every few candles.</p>
+      </div>
+      <div class="mode-card" data-gm="20" id="modeGm20">
+        <div class="mode-card-head"><div class="mode-icon-box">👑</div><div><h5>20. Grandmaster Trial</h5><span class="mode-badge" style="background:rgba(0,212,161,0.16);color:var(--green)">ENDGAME</span></div></div>
+        <p>Full-discipline test across all conditions.</p>
+      </div>
+
+    <div class="custom-box" id="customSetupBox">
+      <div style="font-weight:700;font-size:13px;margin-bottom:8px">Custom Game Settings</div>
+      <div class="row" style="margin-top:0">
+        <label style="font-size:12px;color:var(--muted)">Timer (minutes):</label>
+        <input type="number" id="customMinutes" min="1" max="120" value="10" style="width:85px">
+        <button id="customInviteBtn" class="ghost">✉ Invite Friends</button>
+        <button id="startCustomBtn" class="primary">▶ Start Custom Game</button>
+      </div>
+      <div class="hint" id="customInviteSummary">No friends selected yet.</div>
+    </div>
+  </div>
+</div>
+
+<!-- PumpLab Log In / Sign Up Modal -->
+<div class="modal-bg" id="loginModal">
+  <div class="modal">
+    <h2>PumpLab Account</h2>
+    <p>Sign in with an existing PumpLab username & password, or create a new account. Accounts that do not exist cannot sign in.</p>
+    <div class="auth-tabs">
+      <button id="tabLogin" class="primary">PumpLab Log In</button>
+      <button id="tabSignup" class="ghost">PumpLab Sign Up</button>
+    </div>
+    <div class="auth-error" id="authError"></div>
+    <div class="field">
+      <label for="authUsername">Username</label>
+      <input type="text" id="authUsername" placeholder="Enter exact username" autocomplete="username">
+    </div>
+    <div class="field">
+      <label for="authPassword">Password</label>
+      <input type="password" id="authPassword" placeholder="Enter password" autocomplete="current-password">
+    </div>
+    <div class="field" id="confirmPassField" style="display:none">
+      <label for="authPasswordConfirm">Confirm Password</label>
+      <input type="password" id="authPasswordConfirm" placeholder="Re-enter password" autocomplete="new-password">
+    </div>
+    <button class="primary" id="authSubmitBtn" style="width:100%;padding:10px;font-size:14px">Log In to PumpLab</button>
+    <button class="ghost" id="closeLogin" style="width:100%;margin-top:8px">Close</button>
+  </div>
+</div>
+
+<!-- Friends & Invites Modal -->
+<div class="modal-bg" id="friendsModal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+      <h2>Friends & Invites</h2>
+      <button class="ghost" id="closeFriendsBtn" style="padding:4px 10px">✕</button>
+    </div>
+    <p>Add friends by their exact PumpLab username. After adding, a 25s cooldown applies to Add Friend, and you can accept pending requests right from the Add Friend button.</p>
+    <div class="row" style="margin-top:0;margin-bottom:10px">
+      <input type="text" id="friendNameInput" class="wide" style="flex:1" placeholder="Exact PumpLab username">
+      <button class="primary" id="addFriendBtn">Add Friend</button>
+    </div>
+    <div class="auth-error" id="friendError"></div>
+    <div style="font-size:12px;font-weight:700;margin-bottom:6px">Incoming Friend Requests</div>
+    <div id="incomingInvitesList" style="margin-bottom:12px"></div>
+    <div style="font-size:12px;font-weight:700;margin-bottom:6px">Friends List</div>
+    <div id="friendsList"></div>
+  </div>
+</div>
+
+<!-- Real Player Leaderboard Modal -->
+<div class="modal-bg" id="leaderboardModal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+      <h2>🏆 Real Player Leaderboard</h2>
+      <button class="ghost" id="closeLeaderboardBtn" style="padding:4px 10px">✕</button>
+    </div>
+    <p>Ranked strictly by highest total account money (equity) across real PumpLab accounts. Bots are excluded.</p>
+    <div id="realLeaderboardList"></div>
+  </div>
+</div>
+
+<!-- Custom-Only Chat Drawer -->
+<aside class="chat-drawer" id="customChatDrawer" aria-label="Custom game chat">
+  <div class="chat-head">
+    <span>💬 Custom Game Chat</span>
+    <button class="ghost" id="closeChatBtn" style="padding:2px 8px;font-size:11px">✕</button>
+  </div>
+  <div class="chat-messages" id="chatMessages"></div>
+  <form class="chat-form" id="chatForm">
+    <input type="text" id="chatInput" placeholder="Message custom lobby…" maxlength="180">
+    <button type="submit" class="primary">Send</button>
+  </form>
+</aside>
+
+<!-- Generic Popup -->
+<div class="popup-bg" id="gamePopup">
+  <div class="popup" id="gamePopupInner">
+    <h3 id="popupTitle">Notice</h3>
+    <p id="popupMsg"></p>
+    <button class="primary" id="popupOk">OK</button>
+  </div>
+</div>
+
+<!-- Coach Bot Panel -->
+<aside class="teacher-panel" id="teacherPanel" aria-label="Bot teacher">
+  <div class="teacher-head">
+    <div class="teacher-avatar">🤖</div>
+    <div>
+      <strong>Coach Bot</strong>
+      <span>Post-scenario review</span>
+    </div>
+    <button class="teacher-close" id="teacherClose">Close</button>
+  </div>
+  <div class="teacher-body" id="teacherBody">
+    <div class="bubble neutral">Finish a scenario and I’ll review your entries, drawings, TP/SL, and chart reads.</div>
+  </div>
+</aside>
+
+<script>
+const canvas = document.getElementById('chart');
+const ctx = canvas.getContext('2d');
+const chartWrap = document.getElementById('chartWrap');
+const $ = id => document.getElementById(id);
+
+const ACCOUNTS_KEY = 'pumplab_accounts_v1';
+const SESSION_KEY = 'pumplab_session_v1';
+const CHART_HEIGHT_KEY = 'pumplab_chart_height_v1';
+const COACH_BOT_NAME = 'Coach Bot';
+
+let accountsStore = {};
+let currentUsernameLower = null;
+let account = null;
+let authMode = 'login';
+
+let sessionStart = Date.now();
+let sessionSeconds = 0;
+
+let gameMode = 'paper'; // 'paper' | 'los_online' | 'los_bot' | 'custom'
+let arenaInterval = null;
+let matchmakingInterval = null;
+let countdownInterval = null;
+let arenaTimeLeft = 1200;
+let arenaPlayers = [];
+let playerEliminated = false;
+let spectatingId = null;
+let customInvitedFriends = [];
+let customChatMessages = [];
+
+// Friend-request 25s Add Friend cooldown & 20s top-left toast popups
+let addFriendCooldownLeft = 0;
+let addFriendCooldownTimer = null;
+let activeToastPopups = new Map();
+
+const BOT_NAMES = [
+  'SolWhale','RugSurvivor','DiamondHands','MoonSniper','DegenKing','AlphaHunter',
+  'PumpWizard','CandleLord','BearTrap','BullRush','LiquidityX','PaperKiller',
+  'WickMaster','ChartNinja','FomoBot','ZeroSlip','PepeTrader','VibeScalper','GigaChad','NightOwl'
+];
+
+function defaultStats() {
+  return { trades:0, wins:0, losses:0, realized:0, bestPnl:0, worstPnl:0, totalTimeSec:0, callouts:0, calloutStars:0, botViews:12, scenarios:0, topTrades:[] };
+}
+
+function loadAccountsStore() {
+  try {
+    const raw = localStorage.getItem(ACCOUNTS_KEY);
+    accountsStore = raw ? JSON.parse(raw) : {};
+  } catch (e) { accountsStore = {}; }
+}
+
+function saveAccountsStore() {
+  try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accountsStore)); } catch (e) {}
+}
+
+function syncCurrentAccountToStore() {
+  if (!account || !currentUsernameLower) return;
+  const px = currentPrice();
+  account.cash = cash;
+  account.tokens = tokens;
+  account.avgEntry = avgEntry;
+  account.realized = realized;
+  account.tradeCount = tradeCount;
+  account.equity = px > 0 ? Math.max(0, cash + tokens * px) : Math.max(0, cash);
+  accountsStore[currentUsernameLower] = account;
+  saveAccountsStore();
+}
+
+function setAuthError(msg) {
+  const el = $('authError');
+  if (!msg) { el.classList.remove('show'); el.textContent = ''; return; }
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  setAuthError('');
+  const isSignup = mode === 'signup';
+  $('tabLogin').className = isSignup ? 'ghost' : 'primary';
+  $('tabSignup').className = isSignup ? 'primary' : 'ghost';
+  $('confirmPassField').style.display = isSignup ? 'block' : 'none';
+  $('authSubmitBtn').textContent = isSignup ? 'Create PumpLab Account' : 'Log In to PumpLab';
+}
+
+function ensureCoachBotSignupRequest(acc) {
+  if (!acc || acc.coachSignupRequestSent) return;
+  acc.friendRequestsReceived = acc.friendRequestsReceived || [];
+  const reqId = 'req_coach_' + Date.now();
+  acc.friendRequestsReceived.unshift({
+    id: reqId,
+    from: COACH_BOT_NAME,
+    type: 'friend',
+    status: 'pending',
+    at: Date.now()
+  });
+  acc.coachSignupRequestSent = true;
+  showTopLeftFriendToast({
+    id: reqId,
+    from: COACH_BOT_NAME,
+    kind: 'friend',
+    label: 'Coach Bot sent you a friend request (1st time after sign up).'
+  });
+}
+
+function handleAuthSubmit() {
+  const username = ($('authUsername').value || '').trim();
+  const password = $('authPassword').value || '';
+  const confirm = $('authPasswordConfirm').value || '';
+  const key = username.toLowerCase();
+
+  if (username.length < 2) { setAuthError('Username must be at least 2 characters.'); return; }
+  if (password.length < 3) { setAuthError('Password must be at least 3 characters.'); return; }
+
+  if (authMode === 'signup') {
+    if (password !== confirm) { setAuthError('Passwords do not match.'); return; }
+    if (accountsStore[key]) { setAuthError('That PumpLab username already exists. Please log in instead.'); return; }
+    const newAcc = {
+      username, password, created: Date.now(),
+      cash: 100, tokens: 0, avgEntry: 0, realized: 0, tradeCount: 0, equity: 100,
+      friends: [], invitesSent: [], invitesReceived: [],
+      friendRequestsSent: [], friendRequestsReceived: [],
+      coachSignupRequestSent: false,
+      stats: defaultStats()
+    };
+    ensureCoachBotSignupRequest(newAcc);
+    accountsStore[key] = newAcc;
+    saveAccountsStore();
+    loginWithAccount(key, true);
+  } else {
+    const existing = accountsStore[key];
+    if (!existing) { setAuthError('PumpLab account does not exist. Please Sign Up first.'); return; }
+    if (existing.password !== password) { setAuthError('Incorrect password for this PumpLab account.'); return; }
+    loginWithAccount(key, false);
+  }
+}
+
+function loginWithAccount(key, isNew) {
+  currentUsernameLower = key;
+  account = accountsStore[key];
+  account.friends = account.friends || [];
+  account.invitesSent = account.invitesSent || [];
+  account.invitesReceived = account.invitesReceived || [];
+  account.friendRequestsSent = account.friendRequestsSent || [];
+  account.friendRequestsReceived = account.friendRequestsReceived || [];
+  account.stats = Object.assign(defaultStats(), account.stats || {});
+
+  cash = typeof account.cash === 'number' ? account.cash : 100;
+  tokens = typeof account.tokens === 'number' ? account.tokens : 0;
+  avgEntry = typeof account.avgEntry === 'number' ? account.avgEntry : 0;
+  realized = typeof account.realized === 'number' ? account.realized : 0;
+  tradeCount = typeof account.tradeCount === 'number' ? account.tradeCount : 0;
+  sessionStart = Date.now(); sessionSeconds = 0;
+
+  try { localStorage.setItem(SESSION_KEY, key); } catch (e) {}
+  $('loginModal').classList.remove('show');
+  $('authPassword').value = ''; $('authPasswordConfirm').value = '';
+  setAuthError('');
+  refreshAccountUI(); updateUI(); draw();
+  logTrade((isNew ? 'Created & signed into ' : 'Signed into ') + account.username);
+  $('menuModal').classList.add('show');
+}
+
+function logoutAccount() {
+  if (account && currentUsernameLower) {
+    account.stats.totalTimeSec = (account.stats.totalTimeSec || 0) + sessionSeconds;
+    syncCurrentAccountToStore();
+  }
+  account = null; currentUsernameLower = null; sessionSeconds = 0; sessionStart = Date.now();
+  try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+  refreshAccountUI();
+  logTrade('Logged out of PumpLab account');
+}
+
+function refreshAccountUI() {
+  if (!account) {
+    $('userChip').style.display = 'none';
+    $('loginBtn').style.display = '';
+    $('inviteBadge').classList.remove('show');
+    $('accountStats').textContent = 'Sign in to a PumpLab account to track trades, profit, losses & time.';
+    updateAddFriendButtonState();
+    return;
+  }
+  $('userChip').style.display = 'flex';
+  $('loginBtn').style.display = 'none';
+  $('userName').textContent = account.username;
+  $('avatar').textContent = (account.username || 'P')[0].toUpperCase();
+
+  const pendingInvites = (account.invitesReceived || []).filter(i => i.status === 'pending').length;
+  const pendingRequests = (account.friendRequestsReceived || []).filter(r => r.status === 'pending').length;
+  const totalPending = pendingInvites + pendingRequests;
+  const badge = $('inviteBadge');
+  badge.textContent = totalPending;
+  badge.classList.toggle('show', totalPending > 0);
+
+  const s = account.stats;
+  const net = s.realized || 0;
+  const tops = (s.topTrades || []).slice(0, 5);
+  const board = tops.length
+    ? tops.map((t, i) => `<div><span>#${i+1} ${escapeHtml(t.coin || '')}</span><span class="pos">+$${fmt(t.pnl)} (${escapeHtml(t.mult)}x)</span></div>`).join('')
+    : '<div style="color:var(--muted)">No big wins yet</div>';
+  $('accountStats').innerHTML =
+    `<b>Account:</b> ${escapeHtml(account.username)} · <b>Friends:</b> ${(account.friends||[]).length}<br>` +
+    `<b>Trades:</b> ${s.trades} · <b>W/L:</b> ${s.wins}/${s.losses}<br>` +
+    `<b>Net realized:</b> <span class="${net>=0?'pos':'neg'}">${net>=0?'+':''}${fmt(net)}</span><br>` +
+    `<b>Total time:</b> ${formatTime((s.totalTimeSec||0) + sessionSeconds)}<br>` +
+    `<b>Bot views:</b> ${Math.floor(s.botViews||0)}` +
+    `<div style="margin-top:8px;font-weight:650">🏆 Profit scoreboard</div><div class="score-list">${board}</div>`;
+  $('botViews').textContent = Math.floor(s.botViews || 0);
+  $('viewsBox').innerHTML = `Current bot views: <b>${Math.floor(s.botViews||0)}</b>`;
+  updateAddFriendButtonState();
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function showTopLeftFriendToast({ id, from, kind = 'friend', label = '' }) {
+  if (activeToastPopups.has(id)) return;
+  const stack = $('friendToastStack');
+  const el = document.createElement('div');
+  el.className = 'friend-toast';
+
+  let remaining = 20;
+  el.innerHTML = `
+    <div class="friend-toast-head">
+      <span>${kind === 'invite' ? '🎮 Game Invite' : '👋 Friend Request'}</span>
+      <span class="friend-toast-timer">${remaining}s</span>
+    </div>
+    <div class="friend-toast-body"><b>${escapeHtml(from)}</b> ${escapeHtml(label || (kind === 'invite' ? 'invited you to a match.' : 'sent you a friend request.'))}</div>
+    <div class="friend-toast-actions">
+      <button class="primary toast-accept">Accept</button>
+      <button class="ghost toast-cancel">Cancel</button>
+    </div>
+  `;
+
+  const dismiss = () => {
+    const entry = activeToastPopups.get(id);
+    if (entry && entry.interval) clearInterval(entry.interval);
+    activeToastPopups.delete(id);
+    if (el.parentNode) el.parentNode.removeChild(el);
+  };
+
+  el.querySelector('.toast-accept').onclick = () => {
+    if (kind === 'invite') acceptInvite(from);
+    else acceptFriendRequest(from, id);
+    dismiss();
+  };
+  el.querySelector('.toast-cancel').onclick = () => {
+    if (kind === 'invite') declineInvite(from);
+    else cancelFriendRequest(from, id);
+    dismiss();
+  };
+
+  const interval = setInterval(() => {
+    remaining--;
+    const timerEl = el.querySelector('.friend-toast-timer');
+    if (timerEl) timerEl.textContent = `${Math.max(0, remaining)}s`;
+    if (remaining <= 0) dismiss();
+  }, 1000);
+
+  activeToastPopups.set(id, { el, interval });
+  stack.appendChild(el);
+}
+
+function startAddFriendCooldown() {
+  addFriendCooldownLeft = 25;
+  if (addFriendCooldownTimer) clearInterval(addFriendCooldownTimer);
+  updateAddFriendButtonState();
+  addFriendCooldownTimer = setInterval(() => {
+    addFriendCooldownLeft--;
+    if (addFriendCooldownLeft <= 0) {
+      addFriendCooldownLeft = 0;
+      clearInterval(addFriendCooldownTimer);
+      addFriendCooldownTimer = null;
+    }
+    updateAddFriendButtonState();
+  }, 1000);
+}
+
+function getFirstPendingFriendRequest() {
+  if (!account) return null;
+  return (account.friendRequestsReceived || []).find(r => r.status === 'pending') || null;
+}
+
+function updateAddFriendButtonState() {
+  const btn = $('addFriendBtn');
+  if (!btn) return;
+  const pendingReq = getFirstPendingFriendRequest();
+  if (addFriendCooldownLeft > 0) {
+    btn.disabled = true;
+    btn.textContent = pendingReq
+      ? `Add Friend (${addFriendCooldownLeft}s) · Accept ${pendingReq.from}`
+      : `Add Friend (${addFriendCooldownLeft}s)`;
+  } else {
+    btn.disabled = false;
+    btn.textContent = 'Add Friend';
+  }
+}
+
+function openFriendsModal() {
+  if (!account) { setAuthMode('login'); $('loginModal').classList.add('show'); return; }
+  $('friendError').classList.remove('show');
+  renderFriendsModal();
+  $('friendsModal').classList.add('show');
+}
+
+function renderFriendsModal() {
+  if (!account) return;
+  const pendingReqs = (account.friendRequestsReceived || []).filter(r => r.status === 'pending');
+  const incomingInvites = (account.invitesReceived || []).filter(i => i.status === 'pending');
+  const incContainer = $('incomingInvitesList');
+  incContainer.innerHTML = '';
+
+  if (!pendingReqs.length && !incomingInvites.length) {
+    incContainer.innerHTML = '<div style="color:var(--muted);font-size:12px;margin-bottom:8px">No pending requests or invites.</div>';
+  } else {
+    pendingReqs.forEach(req => {
+      const row = document.createElement('div');
+      row.className = 'friend-row';
+      const info = document.createElement('div');
+      info.innerHTML = `<b>${escapeHtml(req.from)}</b> sent a friend request`;
+      const actions = document.createElement('div');
+      actions.style.display = 'flex';
+      actions.style.gap = '4px';
+      const accBtn = document.createElement('button');
+      accBtn.className = 'primary';
+      accBtn.style.cssText = 'padding:4px 8px;font-size:11px';
+      accBtn.textContent = 'Accept';
+      accBtn.onclick = () => acceptFriendRequest(req.from, req.id);
+      const canBtn = document.createElement('button');
+      canBtn.className = 'ghost';
+      canBtn.style.cssText = 'padding:4px 8px;font-size:11px';
+      canBtn.textContent = 'Cancel';
+      canBtn.onclick = () => cancelFriendRequest(req.from, req.id);
+      actions.append(accBtn, canBtn);
+      row.append(info, actions);
+      incContainer.appendChild(row);
+    });
+
+    incomingInvites.forEach(inv => {
+      const row = document.createElement('div');
+      row.className = 'friend-row';
+      const info = document.createElement('div');
+      info.innerHTML = `<b>${escapeHtml(inv.from)}</b> invited you to ${escapeHtml(inv.modeLabel)}`;
+      const actions = document.createElement('div');
+      actions.style.display = 'flex';
+      actions.style.gap = '4px';
+      const joinBtn = document.createElement('button');
+      joinBtn.className = 'primary';
+      joinBtn.style.cssText = 'padding:4px 8px;font-size:11px';
+      joinBtn.textContent = 'Join';
+      joinBtn.onclick = () => acceptInvite(inv.from);
+      const decBtn = document.createElement('button');
+      decBtn.className = 'ghost';
+      decBtn.style.cssText = 'padding:4px 8px;font-size:11px';
+      decBtn.textContent = 'Decline';
+      decBtn.onclick = () => declineInvite(inv.from);
+      actions.append(joinBtn, decBtn);
+      row.append(info, actions);
+      incContainer.appendChild(row);
+    });
+  }
+
+  const friends = account.friends || [];
+  const listContainer = $('friendsList');
+  listContainer.innerHTML = '';
+  if (!friends.length) {
+    listContainer.innerHTML = '<div style="color:var(--muted);font-size:12px">No friends yet. Add someone using their exact PumpLab username.</div>';
+  } else {
+    friends.forEach(fname => {
+      const invited = customInvitedFriends.includes(fname) || (account.invitesSent || []).includes(fname);
+      const row = document.createElement('div');
+      row.className = 'friend-row';
+      const info = document.createElement('div');
+      info.innerHTML = `<b>${escapeHtml(fname)}</b> <span style="color:var(--green);font-size:10px">● Friend</span>`;
+      const btn = document.createElement('button');
+      btn.className = invited ? 'ghost' : 'primary';
+      btn.style.cssText = 'padding:4px 9px;font-size:11px';
+      btn.textContent = invited ? 'Invited ✓' : 'Invite';
+      btn.onclick = () => inviteFriend(fname);
+      row.append(info, btn);
+      listContainer.appendChild(row);
+    });
+  }
+  updateAddFriendButtonState();
+}
+
+function addFriendByExactName() {
+  if (!account) return;
+  const errEl = $('friendError');
+  const targetName = ($('friendNameInput').value || '').trim();
+  errEl.classList.remove('show');
+
+  if (addFriendCooldownLeft > 0) {
+    const pendingReq = getFirstPendingFriendRequest();
+    if (pendingReq) acceptFriendRequest(pendingReq.from, pendingReq.id);
+    return;
+  }
+
+  if (!targetName) { errEl.textContent = 'Enter an exact PumpLab username.'; errEl.classList.add('show'); return; }
+  const matched = Object.values(accountsStore).find(acc => acc.username === targetName);
+  if (!matched) { errEl.textContent = 'Account not found. Exact username match required.'; errEl.classList.add('show'); return; }
+  if (matched.username === account.username) { errEl.textContent = 'You cannot add yourself.'; errEl.classList.add('show'); return; }
+
+  account.friends = account.friends || [];
+  if (account.friends.includes(matched.username)) { errEl.textContent = 'Already in your friends list.'; errEl.classList.add('show'); return; }
+
+  const reqId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+  account.friendRequestsSent = account.friendRequestsSent || [];
+  account.friendRequestsSent.push({ id: reqId, to: matched.username, status: 'pending', at: Date.now() });
+
+  const targetKey = matched.username.toLowerCase();
+  const targetAcc = accountsStore[targetKey];
+  if (targetAcc) {
+    targetAcc.friendRequestsReceived = targetAcc.friendRequestsReceived || [];
+    targetAcc.friendRequestsReceived.unshift({ id: reqId, from: account.username, type: 'friend', status: 'pending', at: Date.now() });
+    accountsStore[targetKey] = targetAcc;
+  }
+
+  showTopLeftFriendToast({
+    id: reqId,
+    from: account.username,
+    kind: 'friend',
+    label: `sent you a friend request (for ${matched.username}).`
+  });
+
+  startAddFriendCooldown();
+  syncCurrentAccountToStore();
+  $('friendNameInput').value = '';
+  logTrade(`Sent friend request to ${matched.username} (25s cooldown)`);
+  refreshAccountUI();
+  renderFriendsModal();
+}
+
+function acceptFriendRequest(fromName, reqId) {
+  if (!account) return;
+  account.friends = account.friends || [];
+  if (!account.friends.includes(fromName)) account.friends.push(fromName);
+  (account.friendRequestsReceived || []).forEach(r => {
+    if ((reqId && r.id === reqId) || r.from === fromName) r.status = 'accepted';
+  });
+  const senderAcc = accountsStore[String(fromName).toLowerCase()];
+  if (senderAcc) {
+    senderAcc.friends = senderAcc.friends || [];
+    if (!senderAcc.friends.includes(account.username)) senderAcc.friends.push(account.username);
+    (senderAcc.friendRequestsSent || []).forEach(r => {
+      if ((reqId && r.id === reqId) || r.to === account.username) r.status = 'accepted';
+    });
+    accountsStore[String(fromName).toLowerCase()] = senderAcc;
+  }
+  const toast = activeToastPopups.get(reqId);
+  if (toast) { clearInterval(toast.interval); activeToastPopups.delete(reqId); toast.el.remove(); }
+  logTrade(`Accepted friend request from ${fromName}`);
+  syncCurrentAccountToStore();
+  refreshAccountUI();
+  renderFriendsModal();
+}
+
+function cancelFriendRequest(fromName, reqId) {
+  if (!account) return;
+  (account.friendRequestsReceived || []).forEach(r => {
+    if ((reqId && r.id === reqId) || r.from === fromName) r.status = 'cancelled';
+  });
+  const toast = activeToastPopups.get(reqId);
+  if (toast) { clearInterval(toast.interval); activeToastPopups.delete(reqId); toast.el.remove(); }
+  logTrade(`Cancelled friend request from ${fromName}`);
+  syncCurrentAccountToStore();
+  refreshAccountUI();
+  renderFriendsModal();
+}
+
+function inviteFriend(fname) {
+  if (!account) return;
+  if (!customInvitedFriends.includes(fname)) customInvitedFriends.push(fname);
+  account.invitesSent = account.invitesSent || [];
+  if (!account.invitesSent.includes(fname)) account.invitesSent.push(fname);
+  const targetKey = fname.toLowerCase();
+  const targetAcc = accountsStore[targetKey];
+  if (targetAcc) {
+    targetAcc.invitesReceived = targetAcc.invitesReceived || [];
+    const modeLabel = gameMode === 'custom' ? `Custom (${$('customMinutes').value || 10}m)` : 'Last One Standing Online';
+    if (!targetAcc.invitesReceived.some(i => i.from === account.username && i.status === 'pending')) {
+      targetAcc.invitesReceived.push({ from: account.username, modeLabel, status: 'pending', at: Date.now() });
+    }
+    accountsStore[targetKey] = targetAcc;
+  }
+  syncCurrentAccountToStore();
+  $('customInviteSummary').textContent = 'Invited: ' + customInvitedFriends.join(', ');
+  renderFriendsModal();
+  logTrade(`Invited ${fname}`);
+}
+
+function acceptInvite(fromName) {
+  if (!account) return;
+  (account.invitesReceived || []).forEach(i => { if (i.from === fromName) i.status = 'accepted'; });
+  syncCurrentAccountToStore();
+  refreshAccountUI();
+  $('friendsModal').classList.remove('show');
+  beginMatchmaking('los_online');
+}
+
+function declineInvite(fromName) {
+  if (!account) return;
+  (account.invitesReceived || []).forEach(i => { if (i.from === fromName) i.status = 'declined'; });
+  syncCurrentAccountToStore();
+  refreshAccountUI();
+  renderFriendsModal();
+}
+
+function openLeaderboardModal() {
+  const px = currentPrice();
+  const realAccounts = Object.values(accountsStore)
+    .map(acc => {
+      const eq = (currentUsernameLower && acc.username.toLowerCase() === currentUsernameLower)
+        ? (px > 0 ? Math.max(0, cash + tokens * px) : Math.max(0, cash))
+        : (typeof acc.equity === 'number' ? acc.equity : ((acc.cash ?? 100) + (acc.tokens ?? 0) * px));
+      return { username: acc.username, equity: eq, trades: (acc.stats && acc.stats.trades) || 0 };
+    })
+    .sort((a, b) => b.equity - a.equity);
+
+  $('realLeaderboardList').innerHTML = realAccounts.length
+    ? realAccounts.map((row, idx) => `
+        <div class="lb-player-row">
+          <div><b>#${idx + 1} ${escapeHtml(row.username)}</b> <span style="color:var(--muted);font-size:11px">(${row.trades} trades)</span></div>
+          <div class="pos" style="font-weight:700">$${fmt(row.equity)}</div>
+        </div>
+      `).join('')
+    : '<div style="color:var(--muted);font-size:12px">No real PumpLab accounts registered yet.</div>';
+  $('leaderboardModal').classList.add('show');
+}
+
+function formatTime(sec) {
+  const m = Math.floor(sec / 60), h = Math.floor(m / 60);
+  return h > 0 ? `${h}h ${m % 60}m` : `${m}m ${sec % 60}s`;
+}
+
+// Audio
+let soundEnabled = true, audioCtx = null;
+function ensureAudio() {
+  if (!soundEnabled) return null;
+  if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+function playTone(freq, dur, type='sine', vol=0.14, delay=0) {
+  const ac = ensureAudio(); if (!ac) return;
+  const osc = ac.createOscillator(), gain = ac.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq, ac.currentTime + delay);
+  gain.gain.setValueAtTime(vol, ac.currentTime + delay);
+  gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + delay + dur);
+  osc.connect(gain); gain.connect(ac.destination);
+  osc.start(ac.currentTime + delay); osc.stop(ac.currentTime + delay + dur);
+}
+function playPopupSound(kind) {
+  if (!soundEnabled) return;
+  if (kind === 'won') { playTone(523.25,0.14,'triangle',0.16,0); playTone(783.99,0.25,'triangle',0.18,0.15); }
+  else if (kind === 'lost') { playTone(300,0.18,'sawtooth',0.12,0); playTone(220,0.28,'sawtooth',0.12,0.15); }
+  else if (kind === 'time') { playTone(440,0.12,'square',0.08,0); }
+  else if (kind === 'filled') { playTone(660,0.12,'sine',0.16,0); playTone(880,0.18,'sine',0.16,0.1); }
+}
+function speakOrderFilled() {
+  if (!soundEnabled) return;
+  playPopupSound('filled');
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance('Order filled'); u.rate=1; u.pitch=0.8; window.speechSynthesis.speak(u); } catch(e){}
+  }
+}
+
+// State
+let candles=[], hidden=[], shown=0, paused=true, timer=null;
+let scenario=0, guess=null, actual='SIDEWAYS', played=0, correct=0;
+let showMA=true, showEMA=false, showBB=false, showVWAP=false, showRSI=false;
+let startPrice=0, currentCoin={name:'Demo Coin',ticker:'DEMO'};
+let tradeMarkers=[], limitOrderPrice=null, hoverPt=null;
+let cash=100, tokens=0, avgEntry=0, realized=0, tradeLog=[], tpPrice=null, slPrice=null, tradeCount=0;
+let drawMode='none', drawings=[], drawing=false, startPt=null, tempPt=null, drawColor='#e0aaff';
+let dragTarget=null, playSpeed=1;
+
+// Chart zoom & pan state (horizontal only: left/right pan + zoom X)
+const view = { zoomX: 1, panX: 0, zoomY: 1, panY: 0 };
+let isPanningView = false;
+let panStartClient = null;
+let panStartView = null;
+let pinchState = null; // { startDist, startZoomX, anchorIdx }
+
+// Drawing selection, drag-to-move, edge/handle resize, and 3x-click Delete button
+let selectedDrawingIdx = -1;
+let dragDrawingIdx = -1;
+let dragHandleIdx = -1; // -1 = move whole drawing, 0/1/2 = resize that point/edge
+let dragRectCorner = null; // { xIdx: -1|0|1, yIdx: -1|0|1 } for rect corner/edge resize
+let dragLastChartPt = null;
+let drawClickTracker = { idx: -1, count: 0, lastAt: 0 };
+let deletePopupState = { idx: -1, x: 0, y: 0 };
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+const fmt=n=>n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtPrice=p=>{ if(!isFinite(p)||p<=0)return '$0.0000'; if(p>=1)return '$'+p.toFixed(4); if(p>=0.01)return '$'+p.toFixed(5); return '$'+p.toFixed(7); };
+function currentPrice(){ if(shown>0&&hidden.length)return hidden[Math.min(shown,hidden.length)-1].c; return candles.length?candles[candles.length-1].c:0.001; }
+
+function updateZoomTag(){
+  const el=$('zoomTag');
+  if(!el) return;
+  const xStr=view.zoomX.toFixed(1).replace(/\.0$/,'');
+  const yStr=view.zoomY.toFixed(1).replace(/\.0$/,'');
+  el.textContent=(Math.abs(view.zoomY-1)>0.05)?`Zoom ${xStr}x / Y ${yStr}x`:`Zoom ${xStr}x`;
+}
+function resetChartView(){
+  view.zoomX=1; view.panX=0; view.zoomY=1; view.panY=0;
+  updateZoomTag(); hideDrawDeleteBtn(); draw();
+}
+
+function bumpViews(amount){
+  if(!account) return;
+  account.stats.botViews=(account.stats.botViews||12)+Math.min(amount,8);
+  syncCurrentAccountToStore(); refreshAccountUI();
+}
+
+function syncCanvasSize(){
+  const rect=chartWrap.getBoundingClientRect();
+  if(rect.width>0&&rect.height>0){
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=Math.floor(rect.width*dpr); canvas.height=Math.floor(rect.height*dpr);
+    ctx.setTransform(1,0,0,1,0,0); ctx.scale(dpr,dpr);
+  }
+}
+
+const COIN_PREFIX=['Baby','Super','Mega','Pepe','Doge','Cat','Moon','Rocket','Chad','Based','Sigma','Giga','Cyber','Neon','Sol','AI','Wif','Bonk'];
+const COIN_CORE=['Inu','Coin','Token','Cat','Dog','Frog','Moon','Rocket','Ape','Dragon','Wizard','Ninja','Alien','Cheese','Pizza','Star'];
+const COIN_SUFFIX=['','','X','AI','Fun','DAO','Max','Pro','420'];
+
+function randomCoin(){
+  const pre=COIN_PREFIX[Math.floor(Math.random()*COIN_PREFIX.length)];
+  const core=COIN_CORE[Math.floor(Math.random()*COIN_CORE.length)];
+  const suf=COIN_SUFFIX[Math.floor(Math.random()*COIN_SUFFIX.length)];
+  const name=(pre+core+suf).slice(0,18);
+  const ticker=(pre.slice(0,2)+core.slice(0,3)+(suf?suf.slice(0,2):'')).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||'DEMO';
+  return {name,ticker};
+}
+
+function coinPicture(name,ticker){
+  let h=0; for(let i=0;i<name.length;i++) h=(h*31+name.charCodeAt(i))>>>0;
+  const hue=h%360, letter=(ticker||name).slice(0,2).toUpperCase();
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="hsl(${hue},70%,48%)"/><text x="32" y="38" text-anchor="middle" font-family="system-ui" font-size="16" font-weight="800" fill="#fff">${letter}</text></svg>`;
+  return 'data:image/svg+xml;utf8,'+encodeURIComponent(svg);
+}
+
+function applyCoin(coin){
+  currentCoin=coin; $('coinName').textContent='$'+coin.ticker; $('coinTicker').textContent=coin.name; $('coinImg').src=coinPicture(coin.name,coin.ticker);
+}
+
+const SCENARIO_TYPES=[
+  {name:'SLOW GRIND UP',bias:0.4,vol:1.1,pump:0.05},{name:'STRONG UPTREND',bias:0.65,vol:1.5,pump:0.09},
+  {name:'PUMP THEN DUMP',bias:0.25,vol:2.3,pump:0.12,lateDump:true},{name:'DOWNTREND',bias:-0.45,vol:1.4,pump:0.03},
+  {name:'RANGE',bias:0.02,vol:1.0,pump:0.04},{name:'VOLATILE CHOP',bias:0.05,vol:2.7,pump:0.1},
+  {name:'BREAKOUT TRY',bias:0.18,vol:1.6,pump:0.08,lateBreak:true},{name:'STEALTH ACCUMULATION',bias:0.22,vol:0.75,pump:0.04,lateBreak:true},
+  {name:'LIQUIDITY SWEEP',bias:0.12,vol:2.1,pump:0.07,sweepBottom:true},{name:'DEAD CAT BOUNCE',bias:-0.32,vol:1.9,pump:0.06,bounceMid:true},
+  {name:'WHALE WICK TRAP',bias:0.08,vol:2.5,pump:0.11,lateDump:true},{name:'PARABOLIC SQUEEZE',bias:0.85,vol:2.2,pump:0.16},
+  {name:'RUG RECOVERY',bias:-0.15,vol:2.4,pump:0.09,sweepBottom:true,lateBreak:true}
+];
+
+function makeScenario(){
+  clearInterval(timer);
+  if(liveFrameId){ cancelAnimationFrame(liveFrameId); liveFrameId=null; }
+  activeCandleOpen=null; candleElapsedMs=0; lastFrameTs=null;
+  if(gameMode==='paper'){ paused=true; $('pause').textContent='▶ Start scenario'; }
+  scenario++; shown=0; guess=null; tradeMarkers=[]; limitOrderPrice=null;
+  view.zoomX=1; view.panX=0; view.zoomY=1; view.panY=0; updateZoomTag();
+  const t=SCENARIO_TYPES[Math.floor(Math.random()*SCENARIO_TYPES.length)];
+  let price=rand(0.00008,0.0042); startPrice=price;
+  const arr=[]; let momentum=0;
+  for(let i=0;i<46;i++){
+    momentum=momentum*0.8+rand(-0.35,0.35);
+    let drift=t.bias*0.012+momentum*0.009;
+    if(Math.random()<t.pump) drift+=rand(0.04,0.13);
+    if(t.lateDump&&i>30) drift-=0.032;
+    if(t.lateBreak&&i>28) drift+=0.03;
+    if(t.sweepBottom&&i>=18&&i<=22) drift-=0.045;
+    if(t.bounceMid&&i>=22&&i<=26) drift+=0.04;
+    const vol=t.vol*price*rand(0.008,0.026);
+    const open=price, close=Math.max(price*0.14,price+drift*price+rand(-vol,vol));
+    const lowWick=(t.sweepBottom&&i>=18&&i<=22)?rand(0.8,1.8)*Math.abs(close-open):rand(0.1,0.85)*Math.abs(close-open);
+    arr.push({o:open,c:close,h:Math.max(open,close)+rand(0.1,0.85)*Math.abs(close-open),l:Math.max(price*0.08,Math.min(open,close)-lowWick),v:rand(700,11000)});
+    price=close;
+  }
+  const outcomes=['UP','DOWN','SIDEWAYS'];
+  actual=outcomes[Math.floor(Math.random()*3)];
+  hidden=[];
+  for(let i=0;i<10;i++){
+    const drift=(actual==='UP'?0.02:actual==='DOWN'?-0.02:0)+rand(-0.012,0.012);
+    const open=price, close=Math.max(price*0.12,price+drift*price);
+    hidden.push({o:open,c:close,h:Math.max(open,close)*1.01,l:Math.min(open,close)*0.99,v:rand(900,13000)});
+    price=close;
+  }
+  candles=arr; applyCoin(randomCoin());
+  $('scenario').textContent='#'+scenario; $('trendTag').textContent=t.name; $('volTag').textContent='Vol: '+(t.vol>2?'High':t.vol<1.1?'Low':'Med');
+  ['guessUp','guessDown','guessSide'].forEach(id=>{if($(id))$(id).disabled=false;});
+  $('reveal').disabled=false;
+  updateUI(); updateAnalysis(); syncCanvasSize(); draw();
+}
+
+function showPopup(kind,title,msg){
+  $('gamePopupInner').className='popup '+(kind||''); $('popupTitle').textContent=title; $('popupMsg').textContent=msg;
+  $('gamePopup').classList.add('show'); playPopupSound(kind);
+}
+function hidePopup(){ $('gamePopup').classList.remove('show'); }
+
+// Matchmaking
+function beginMatchmaking(mode){
+  if(!account){ $('menuModal').classList.remove('show'); setAuthMode('login'); $('loginModal').classList.add('show'); return; }
+  $('menuModal').classList.remove('show');
+  if(mode==='los_bot'){ startCountdownAndLaunch(mode); return; }
+  clearInterval(matchmakingInterval);
+  const realCount=Object.keys(accountsStore).length;
+  let remaining=20;
+  $('matchmakingOverlay').classList.add('show');
+  const upd=()=>{
+    const found=Math.min(20,realCount);
+    $('matchmakingStatus').textContent=`Real PumpLab players in lobby: ${found}/20 (no bots allowed)`;
+    $('matchmakingTimer').textContent=`00:${String(remaining).padStart(2,'0')}`;
+  };
+  upd();
+  matchmakingInterval=setInterval(()=>{
+    remaining--;
+    if(remaining<=0){ clearInterval(matchmakingInterval); $('matchmakingOverlay').classList.remove('show'); startCountdownAndLaunch(mode); }
+    else upd();
+  },1000);
+}
+function cancelMatchmaking(){ clearInterval(matchmakingInterval); quizPendingMode = null; $('matchmakingOverlay').classList.remove('show'); }
+
+function startCountdownAndLaunch(mode, customMins){
+  clearInterval(countdownInterval);
+  let count=3; $('countdownNum').textContent=count; $('countdownOverlay').classList.add('show');
+  playTone(520,0.12,'triangle',0.14);
+  countdownInterval=setInterval(()=>{
+    count--;
+    if(count>0){ $('countdownNum').textContent=count; playTone(520,0.12,'triangle',0.14); }
+    else {
+      clearInterval(countdownInterval); $('countdownNum').textContent='0'; playTone(780,0.28,'triangle',0.18);
+      setTimeout(()=>{
+        $('countdownOverlay').classList.remove('show');
+        if(mode==='custom') startCustomGame(customMins);
+        else startLastOneStanding(mode);
+      },300);
+    }
+  },1000);
+}
+
+function setArenaControlsState(mode){
+  const isArena=mode==='los_online'||mode==='los_bot'||mode==='custom';
+  document.querySelectorAll('.los-only-hide').forEach(el=>el.classList.toggle('los-hidden',isArena));
+  $('pause').disabled=isArena;
+  $('pause').textContent=isArena?'🔒 Live (No Pause)':(paused?'▶ Start scenario':'Ⅱ Pause');
+  $('customChatBtn').style.display=mode==='custom'?'inline-flex':'none';
+  if(mode!=='custom') $('customChatDrawer').classList.remove('open');
+}
+
+function startLastOneStanding(mode){
+  gameMode=mode; playerEliminated=false; spectatingId=null; arenaTimeLeft=1200;
+  clearInterval(arenaInterval);
+  const isOnline=mode==='los_online';
+  $('modeBadgeHeader').textContent=isOnline?'LOS ONLINE · REAL PLAYERS':'LOS BOT · 20:00';
+  $('arenaTitle').textContent=isOnline?'⚔ Last One Standing (Online)':'🤖 Last One Standing (Bot)';
+  $('arenaHud').classList.add('show');
+  setArenaControlsState(mode); setSpeed(1); updateModeCardHighlight();
+
+  cash=100; tokens=0; avgEntry=0; realized=0; tpPrice=null; slPrice=null; limitOrderPrice=null; tradeMarkers=[]; tradeLog=[];
+  makeScenario(); paused=false; restartTickTimer();
+
+  const myName=account?account.username:'You';
+  if(isOnline){
+    const realPlayers=Object.values(accountsStore).slice(0,20);
+    arenaPlayers=realPlayers.map((acc,idx)=>({
+      id:'r'+idx,
+      name:acc.username+(acc.username===account.username?' (You)':''),
+      equity:typeof acc.equity==='number'?acc.equity:100,
+      alive:true,
+      isMe:acc.username===account.username
+    }));
+  } else {
+    arenaPlayers=[{id:'me',name:myName+' (You)',equity:100,alive:true,isMe:true}];
+    for(let i=0;i<19;i++) arenaPlayers.push({id:'p'+i,name:'[BOT] '+BOT_NAMES[i%BOT_NAMES.length],equity:100,alive:true,isMe:false});
+  }
+  renderArenaHUD();
+  arenaInterval=setInterval(tickArena,1000);
+}
+
+function startCustomGame(minutes){
+  const mins=Math.max(1,Math.min(120,parseInt(minutes,10)||10));
+  gameMode='custom'; playerEliminated=false; spectatingId=null; arenaTimeLeft=mins*60;
+  clearInterval(arenaInterval);
+  $('modeBadgeHeader').textContent=`CUSTOM · ${mins}M`;
+  $('arenaTitle').textContent=`🎛️ Custom Game (${mins}m)`;
+  $('arenaHud').classList.add('show');
+  setArenaControlsState('custom'); setSpeed(1); updateModeCardHighlight();
+
+  cash=100; tokens=0; avgEntry=0; realized=0; tpPrice=null; slPrice=null; limitOrderPrice=null; tradeMarkers=[]; tradeLog=[];
+  makeScenario(); paused=false; restartTickTimer();
+
+  const roster=[{id:'me',name:(account?account.username:'You')+' (You)',equity:100,alive:true,isMe:true}];
+  customInvitedFriends.forEach((fname,i)=>roster.push({id:'f'+i,name:fname+' (Invited)',equity:100,alive:true,isMe:false}));
+  arenaPlayers=roster;
+  customChatMessages=[{sender:'System',text:`Custom lobby started (${mins}m timer). Invited: ${customInvitedFriends.join(', ')||'none'}.`}];
+  renderChatMessages();
+  renderArenaHUD();
+  arenaInterval=setInterval(tickArena,1000);
+}
+
+function exitArenaToPaper(){
+  if(quizMode){ clearTimeout(quizBotTimer); quizMode=null; $('quizHud').classList.remove('show'); document.body.classList.remove('quiz-active'); }
+  clearInterval(arenaInterval); clearInterval(matchmakingInterval); clearInterval(countdownInterval);
+  gameMode='paper'; playerEliminated=false; spectatingId=null;
+  $('matchmakingOverlay').classList.remove('show'); $('countdownOverlay').classList.remove('show');
+  $('arenaHud').classList.remove('show'); $('spectateBanner').style.display='none';
+  setArenaControlsState('paper');
+  $('modeBadgeHeader').textContent='PAPER TRADE · NO REAL $';
+  updateModeCardHighlight();
+}
+
+
+// ==================== QUIZ BATTLE (100 RANDOM Qs · 4 CHOICES) ====================
+let quizMode = null; // null | 'quiz_online' | 'quiz_bot'
+let quizDeck = [];
+let quizIdx = 0;
+let quizScore = 0;
+let quizOppScore = 0;
+let quizAnswered = false;
+let quizBotTimer = null;
+let quizParticipants = [];
+let quizMatchTimer = null;
+let quizPendingMode = null;
+let quizStakeSpent = 0;
+let quizStakeWon = 0;
+
+const QUIZ_BANK = [
+  {cat:'Basics',q:'What does TP stand for in trading?',choices:['Take Profit','Token Pool','Tick Price','Total PnL'],ans:0},
+  {cat:'Basics',q:'What does SL stand for in trading?',choices:['Spot Ledger','Stop Loss','Sell Limit','Swap Loan'],ans:1},
+  {cat:'Indicators',q:'Which RSI level is classically considered overbought?',choices:['15','30','70','95'],ans:2},
+  {cat:'Indicators',q:'Which RSI level is classically considered oversold?',choices:['5','30','55','80'],ans:1},
+  {cat:'Risk',q:'What is position sizing primarily used for?',choices:['Predicting news','Controlling risk per trade','Lowering gas fees','Hiding orders'],ans:1},
+  {cat:'Structure',q:'What is a liquidity sweep?',choices:['Deleting candles','Stop-hunt below support/highs','Printing coins','Closing exchange'],ans:1},
+  {cat:'Orders',q:'What does a limit buy order do?',choices:['Buys at or below set price','Sells immediately','Cancels wallet','Locks tokens'],ans:0},
+  {cat:'Candles',q:'A long lower wick often signals:',choices:['Rejection of lower prices','Zero volume','Delisting','Fixed spread'],ans:0},
+  {cat:'Trend',q:'Higher highs and higher lows indicate:',choices:['Downtrend','Uptrend','Flatline','Gap down'],ans:1},
+  {cat:'Risk',q:'A 1:3 risk-to-reward ratio means:',choices:['Risk 3 to make 1','Risk 1 to make 3','No stop loss','3x leverage'],ans:1},
+  {cat:'VWAP',q:'VWAP stands for:',choices:['Volume Weighted Average Price','Volatility Width Average Point','Value Warranted Asset Price','Variable Wallet Avg Price'],ans:0},
+  {cat:'Bollinger',q:'Bollinger Bands measure:',choices:['Block height','Price volatility','Wallet age','Hashrate'],ans:1}
+];
+
+function build100QuizQuestions(){
+  const pool = [];
+  const topics = ['RSI','EMA','SMA','VWAP','Support','Resistance','Breakout','Pullback','Slippage','Market Cap'];
+  for(let i=0;i<100;i++){
+    if(i < QUIZ_BANK.length){
+      pool.push({...QUIZ_BANK[i], id:i+1});
+    } else {
+      const topic = topics[i % topics.length];
+      const pct = ((i % 9) + 1) * 5;
+      const templates = [
+        {
+          cat: topic,
+          q: `Q${i+1}: In a ${topic} setup, price drops ${pct}% into demand. Best disciplined move?`,
+          choices:['FOMO market buy with 0 SL','Wait for confirmation & set SL','Double size blindly','Turn off chart'],
+          ans:1
+        },
+        {
+          cat: topic,
+          q: `Q${i+1}: Which scenario best invalidates a ${topic} long idea?`,
+          choices:['Strong close below invalidation','Small green wick','Volume stays normal','Spread tightens'],
+          ans:0
+        },
+        {
+          cat: topic,
+          q: `Q${i+1}: When ${topic} aligns with higher-timeframe trend, probability is generally:`,
+          choices:['Lower than counter-trend','Higher than counter-trend','Guaranteed 100%','Zero'],
+          ans:1
+        },
+        {
+          cat: topic,
+          q: `Q${i+1}: After a +${pct}% spike on ${topic}, what protects gains best?`,
+          choices:['Trail stop or take partial TP','Remove TP completely','Borrow more funds','Ignore alerts'],
+          ans:0
+        }
+      ];
+      const tpl = templates[i % templates.length];
+      pool.push({...tpl, id:i+1});
+    }
+  }
+  // Shuffle questions for randomness
+  for(let i=pool.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [pool[i],pool[j]]=[pool[j],pool[i]];
+  }
+  return pool;
+}
+
+function startQuizBattle(mode){
+  if(mode==='quiz_online' && !account){
+    $('menuModal').classList.remove('show');
+    setAuthMode('login');
+    $('loginModal').classList.add('show');
+    return;
+  }
+  if(mode==='quiz_online'){
+    const others = Object.values(accountsStore)
+      .filter(a => !account || a.username !== account.username);
+    const totalReal = 1 + others.length;
+    if(totalReal < 5){
+      $('menuModal').classList.remove('show');
+      quizPendingMode = 'quiz_online';
+      clearInterval(matchmakingInterval);
+      let elapsed = 0;
+      $('matchmakingOverlay').classList.add('show');
+      const updQuizMM = () => {
+        const nowOthers = Object.values(accountsStore).filter(a => !account || a.username !== account.username);
+        const nowTotal = Math.min(20, 1 + nowOthers.length);
+        $('matchmakingStatus').textContent = `Quiz Battle Online needs 5 real players to start (${nowTotal}/5 found · zero bots)`;
+        $('matchmakingTimer').textContent = `Searching ${String(elapsed).padStart(2,'0')}s`;
+        if(nowTotal >= 5){
+          clearInterval(matchmakingInterval);
+          $('matchmakingOverlay').classList.remove('show');
+          quizPendingMode = null;
+          launchQuizBattleNow('quiz_online');
+        }
+      };
+      updQuizMM();
+      matchmakingInterval = setInterval(() => {
+        elapsed++;
+        updQuizMM();
+      }, 1000);
+      return;
+    }
+  }
+  launchQuizBattleNow(mode);
+}
+
+function launchQuizBattleNow(mode){
+  exitArenaToPaper();
+  quizMode = mode;
+  quizDeck = build100QuizQuestions();
+  quizIdx = 0;
+  quizScore = 0;
+  quizOppScore = 0;
+  quizStakeSpent = 0;
+  quizStakeWon = 0;
+  quizAnswered = false;
+
+  const isOnline = mode === 'quiz_online';
+  const myName = account ? account.username : 'You';
+  if(isOnline){
+    const others = Object.values(accountsStore)
+      .filter(a => !account || a.username !== account.username)
+      .slice(0, 19)
+      .map(a => ({ name: a.username, score: 0, isMe: false }));
+    quizParticipants = [{ name: myName + ' (You)', score: 0, isMe: true }, ...others];
+    $('quizTitle').textContent = '🌐 Quiz Battle Online (100 Qs · 4 Choices · 5+ Real Players)';
+    $('quizSub').textContent = `${quizParticipants.length} real PumpLab accounts · 2x payout on win, lose stake on wrong answer`;
+  } else {
+    quizParticipants = [
+      { name: myName + ' (You)', score: 0, isMe: true },
+      { name: '[BOT] QuizMaster', score: 0, isMe: false }
+    ];
+    $('quizTitle').textContent = '🧠 Quiz Battle Bot (100 Qs · 4 Choices)';
+    $('quizSub').textContent = 'You vs AI Bot · 2x payout on win, lose stake on wrong answer';
+  }
+
+  $('menuModal').classList.remove('show');
+  document.body.classList.add('quiz-active');
+  $('quizHud').classList.add('show');
+  updateModeCardHighlight();
+  renderQuizQuestion();
+}
+
+function exitQuizBattle(){
+  clearTimeout(quizBotTimer);
+  quizMode = null;
+  $('quizHud').classList.remove('show');
+  document.body.classList.remove('quiz-active');
+  updateModeCardHighlight();
+}
+
+function renderQuizQuestion(){
+  clearTimeout(quizBotTimer);
+  quizAnswered = false;
+  if(quizIdx >= quizDeck.length){
+    const winner = [...quizParticipants].sort((a,b)=>b.score-a.score)[0];
+    showPopup(
+      quizScore >= quizOppScore ? 'won' : 'lost',
+      'Quiz Battle Complete!',
+      `Final Score: ${quizScore}/100 · Leader: ${winner ? winner.name : 'You'} (${winner ? winner.score : quizScore})`
+    );
+    return;
+  }
+  const q = quizDeck[quizIdx];
+  $('quizQNum').textContent = quizIdx + 1;
+  $('quizScore').textContent = quizScore;
+  const opp = quizParticipants.find(p => !p.isMe);
+  if($('quizOppPill')) $('quizOppPill').style.display = (quizMode === 'quiz_online' && !opp) ? 'none' : '';
+  $('quizOppScore').textContent = opp ? opp.score : 0;
+  $('quizCategory').textContent = `Question ${quizIdx + 1} of 100 · ${q.cat}`;
+  $('quizQuestionText').textContent = q.q;
+  $('quizFeedback').textContent = 'Choose 1 of the 4 answers.';
+
+  const choicesEl = $('quizChoices');
+  choicesEl.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  q.choices.forEach((choiceText, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-choice-btn';
+    btn.textContent = `${letters[idx]}. ${choiceText}`;
+    btn.onclick = () => submitQuizAnswer(idx);
+    choicesEl.appendChild(btn);
+  });
+
+  renderQuizScores();
+
+  // In Quiz Battle Bot, AI opponent answers automatically; Quiz Battle Online has NO bots
+  if(quizMode === 'quiz_bot'){
+    quizBotTimer = setTimeout(() => {
+      if(!quizMode || quizMode !== 'quiz_bot') return;
+      quizParticipants.forEach(p => {
+        if(!p.isMe && Math.random() < 0.68) p.score += 1;
+      });
+      const oppNow = quizParticipants.find(p => !p.isMe);
+      quizOppScore = oppNow ? oppNow.score : 0;
+      $('quizOppScore').textContent = quizOppScore;
+      renderQuizScores();
+    }, 1400);
+  }
+}
+
+function submitQuizAnswer(choiceIdx){
+  if(quizAnswered || !quizMode) return;
+  quizAnswered = true;
+  const q = quizDeck[quizIdx];
+  const buttons = Array.from($('quizChoices').querySelectorAll('button'));
+  buttons.forEach((b, i) => {
+    b.disabled = true;
+    if(i === q.ans) b.classList.add('correct');
+    else if(i === choiceIdx) b.classList.add('wrong');
+  });
+
+  const stakeInput = $('quizStakeInput');
+  const stake = Math.max(0, Math.min(cash, parseFloat(stakeInput && stakeInput.value) || 0));
+  const me = quizParticipants.find(p => p.isMe);
+  if(choiceIdx === q.ans){
+    quizScore += 1;
+    if(me) me.score = quizScore;
+    if(stake > 0){
+      const payout = stake * 2;
+      cash += stake; // net +stake (2x total return on stake)
+      realized += stake;
+      quizStakeSpent += stake;
+      quizStakeWon += payout;
+      if(account){
+        account.stats.trades = (account.stats.trades || 0) + 1;
+        account.stats.wins = (account.stats.wins || 0) + 1;
+        account.stats.realized = (account.stats.realized || 0) + stake;
+      }
+      logTrade(`QUIZ WIN +$${fmt(stake)} (2x payout $${fmt(payout)})`);
+      updateUI();
+    }
+    $('quizFeedback').textContent = stake > 0
+      ? `✅ Correct! +1 pt · 2x payout: +$${fmt(stake)} net ($${fmt(stake*2)} return).`
+      : '✅ Correct! +1 point. Next question in 1.1s…';
+    playTone(740, 0.12, 'triangle', 0.14);
+  } else {
+    if(stake > 0){
+      cash = Math.max(0, cash - stake);
+      realized -= stake;
+      quizStakeSpent += stake;
+      if(account){
+        account.stats.trades = (account.stats.trades || 0) + 1;
+        account.stats.losses = (account.stats.losses || 0) + 1;
+        account.stats.realized = (account.stats.realized || 0) - stake;
+      }
+      logTrade(`QUIZ LOSS -$${fmt(stake)} stake`);
+      updateUI();
+    }
+    $('quizFeedback').textContent = stake > 0
+      ? `❌ Wrong. Lost $${fmt(stake)} stake. Correct answer: ${q.choices[q.ans]}.`
+      : `❌ Wrong. Correct answer: ${q.choices[q.ans]}. Next question in 1.1s…`;
+    playTone(260, 0.16, 'sawtooth', 0.1);
+  }
+  $('quizScore').textContent = quizScore;
+  renderQuizScores();
+
+  setTimeout(() => {
+    if(!quizMode) return;
+    quizIdx += 1;
+    renderQuizQuestion();
+  }, 1100);
+}
+
+function renderQuizScores(){
+  $('quizScores').innerHTML = quizParticipants
+    .slice()
+    .sort((a,b) => b.score - a.score)
+    .map(p => `<div class="lb-row ${p.isMe?'me':''}"><span>${escapeHtml(p.name)}</span><span class="pos">${p.score} pts</span></div>`)
+    .join('');
+}
+
+function updateModeCardHighlight(){
+  $('modeLosOnline').classList.toggle('active-mode',gameMode==='los_online');
+  $('modeLosBot').classList.toggle('active-mode',gameMode==='los_bot');
+  $('modePaper').classList.toggle('active-mode',gameMode==='paper');
+  $('modeCustomCard').classList.toggle('active-mode',gameMode==='custom');
+  if($('modeQuizOnline')) $('modeQuizOnline').classList.toggle('active-mode',quizMode==='quiz_online');
+  if($('modeQuizBot')) $('modeQuizBot').classList.toggle('active-mode',quizMode==='quiz_bot');
+}
+
+function formatArenaTime(sec){
+  const m=Math.floor(sec/60), s=sec%60;
+  return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function eliminatePlayer(title,msg){
+  if(playerEliminated) return;
+  playerEliminated=true;
+  const me=arenaPlayers.find(p=>p.isMe); if(me){me.alive=false;me.equity=0;}
+  const firstAlive=arenaPlayers.find(p=>p.alive&&!p.isMe); if(firstAlive) spectatingId=firstAlive.id;
+  renderArenaHUD(); showPopup('lost',title,msg);
+}
+
+function tickArena(){
+  if(gameMode==='paper') return;
+  arenaTimeLeft--;
+  const me=arenaPlayers.find(p=>p.isMe);
+  if(me&&me.alive){
+    me.equity=Math.max(0,cash+tokens*currentPrice());
+    if(me.equity<=2.5) eliminatePlayer('💀 DEFEAT','Your equity dropped too low!');
+  }
+  if(gameMode==='los_bot'){
+    arenaPlayers.filter(p=>!p.isMe&&p.alive).forEach(p=>{
+      p.equity=Math.max(0,p.equity+(Math.random()-0.515)*14);
+      if(p.equity<=2.5) p.alive=false;
+    });
+  }
+  if(arenaTimeLeft<=0){
+    arenaTimeLeft=0; clearInterval(arenaInterval);
+    showPopup('time','⏱ Time Up!','Match timer finished.');
+  }
+  renderArenaHUD();
+}
+
+function renderArenaHUD(){
+  $('arenaAlive').textContent=arenaPlayers.filter(p=>p.alive).length;
+  $('arenaTimer').textContent=formatArenaTime(arenaTimeLeft);
+  const sorted=[...arenaPlayers].sort((a,b)=>a.alive!==b.alive?(a.alive?-1:1):b.equity-a.equity);
+  if(playerEliminated){
+    const spec=arenaPlayers.find(p=>p.id===spectatingId&&p.alive)||sorted.find(p=>p.alive);
+    if(spec){ spectatingId=spec.id; $('spectateBanner').style.display='block'; $('spectateName').textContent=`${spec.name} ($${fmt(spec.equity)})`; }
+  } else $('spectateBanner').style.display='none';
+  $('arenaLeaderboard').innerHTML=sorted.map((p,i)=>`<div class="lb-row ${p.isMe?'me':''} ${!p.alive?'out':''}"><span>#${i+1} ${escapeHtml(p.name)}</span><span class="${p.alive?'pos':'neg'}">$${Math.round(p.equity)}</span></div>`).join('');
+}
+
+function renderChatMessages(){
+  $('chatMessages').innerHTML=customChatMessages.map(m=>`<div class="chat-msg"><b>${escapeHtml(m.sender)}:</b> ${escapeHtml(m.text)}</div>`).join('');
+  $('chatMessages').scrollTop=$('chatMessages').scrollHeight;
+}
+
+// Trading & Chart
+function updateUI(){
+  const px=currentPrice(), uPnl=tokens>0?(px-avgEntry)*tokens:0, equity=cash+tokens*px;
+  $('cash').textContent=fmt(cash); $('position').textContent=tokens>0?tokens.toFixed(2):'0';
+  $('avgEntry').textContent=tokens>0?fmtPrice(avgEntry):'—';
+  const uEl=$('uPnl'); uEl.textContent=(uPnl>=0?'+':'')+fmt(uPnl); uEl.className=uPnl>=0?'pos':'neg';
+  const rEl=$('rPnl'); rEl.textContent=(realized>=0?'+':'')+fmt(realized); rEl.className=realized>=0?'pos':'neg';
+  $('equity').textContent=fmt(equity); $('tradeCount').textContent=tradeCount;
+  const chg=startPrice?((px-startPrice)/startPrice*100):0;
+  $('priceBig').textContent=fmtPrice(px);
+  const chgEl=$('priceChg'); chgEl.textContent=(chg>=0?' +':' ')+chg.toFixed(2)+'%'; chgEl.className=chg>=0?'chg-up':'chg-down';
+  const mcap=px*1e9;
+  $('mcap').textContent='MC: $'+(mcap>=1e6?(mcap/1e6).toFixed(2)+'M':(mcap/1e3).toFixed(1)+'K');
+  $('posInfo').textContent=tokens>0?`Holding ${tokens.toFixed(2)} @ ${fmtPrice(avgEntry)}`:'No position';
+  $('tpslHint').textContent=(tpPrice||slPrice)?`TP: ${tpPrice?fmtPrice(tpPrice):'—'} · SL: ${slPrice?fmtPrice(slPrice):'—'}`:'TP/SL inactive';
+  $('limitHint').textContent=(limitOrderPrice!=null)?`Auto Limit BUY @ ${fmtPrice(limitOrderPrice)}`:'Auto Limit inactive · When candle touches the blue LIMIT line, it buys automatically.';
+  $('posLineHint').textContent=tokens>0?`Avg Entry: ${fmtPrice(avgEntry)}`:'';
+  syncCurrentAccountToStore();
+}
+function logTrade(msg){
+  const t=new Date().toLocaleTimeString();
+  tradeLog.unshift(`[${t}] ${msg}`); if(tradeLog.length>25) tradeLog.pop();
+  $('tradeLog').innerHTML=tradeLog.map(x=>`<div>${escapeHtml(x)}</div>`).join('');
+}
+function executeBuyAt(fillPrice,tag='BUY'){
+  if(playerEliminated) return false;
+  const usd=Math.max(10,+$('tradeUsd').value||50); if(usd>cash){logTrade('Not enough cash');return false;}
+  const qty=usd/fillPrice, cost=qty*fillPrice;
+  avgEntry=(avgEntry*tokens+cost)/(tokens+qty); tokens+=qty; cash-=cost; tradeCount++;
+  if(account) account.stats.trades++;
+  tradeMarkers.push({i:candles.length+shown-1,p:fillPrice,side:'buy'});
+  logTrade(`${tag} ${qty.toFixed(2)} $${currentCoin.ticker} @ ${fmtPrice(fillPrice)}`);
+  updateUI(); draw(); return true;
+}
+function buy(){ const px=currentPrice(); executeBuyAt(px+px*rand(0.001,0.005),'BUY'); }
+function sellPct(pct,reason='SELL'){
+  if(tokens<=0) return;
+  const px=currentPrice(), fill=Math.max(px*0.5,px-px*rand(0.001,0.005));
+  const qty=tokens*pct, proceeds=qty*fill, pnl=proceeds-qty*avgEntry;
+  tokens-=qty; cash+=proceeds; realized+=pnl; tradeCount++;
+  tradeMarkers.push({i:candles.length+shown-1,p:fill,side:'sell'});
+  if(tokens<1e-8){tokens=0;avgEntry=0;tpPrice=null;slPrice=null;}
+  if(account){
+    account.stats.trades++; account.stats.realized=(account.stats.realized||0)+pnl;
+    if(pnl>=0) account.stats.wins++; else account.stats.losses++;
+    if(pnl>0){account.stats.topTrades=account.stats.topTrades||[];account.stats.topTrades.push({pnl:Math.round(pnl*100)/100,mult:(avgEntry>0?fill/avgEntry:1).toFixed(2),coin:'$'+currentCoin.ticker});account.stats.topTrades.sort((a,b)=>b.pnl-a.pnl);account.stats.topTrades=account.stats.topTrades.slice(0,10);}
+  }
+  logTrade(`${reason} ${(pct*100).toFixed(0)}% · PnL ${pnl>=0?'+':''}${fmt(pnl)}`);
+  updateUI(); draw();
+}
+function setTPSL(){
+  const base=tokens>0?avgEntry:(limitOrderPrice||currentPrice()); if(!base) return;
+  tpPrice=base*(1+(Math.max(1,+$('tpPct').value||15)/100));
+  slPrice=base*(1-(Math.max(1,+$('slPct').value||8)/100));
+  updateUI(); draw();
+}
+function clearTPSL(){ tpPrice=null; slPrice=null; updateUI(); draw(); }
+function setLimitOrder(){ limitOrderPrice=currentPrice()*(1-(Math.max(0.5,+$('limitPct').value||5)/100)); updateUI(); draw(); }
+function clearLimitOrder(){ limitOrderPrice=null; updateUI(); draw(); }
+function checkAutoOrders(){
+  const all=candles.concat(hidden.slice(0,shown)), last=all[all.length-1]; if(!last) return;
+  if(limitOrderPrice!=null&&last.l<=limitOrderPrice){const f=limitOrderPrice;limitOrderPrice=null;if(executeBuyAt(f,'LIMIT'))speakOrderFilled();}
+  if(tpPrice&&last.h>=tpPrice){if(tokens>0){sellPct(1,'TP');tpPrice=null;slPrice=null;speakOrderFilled();}else tpPrice=null;}
+  else if(slPrice&&last.l<=slPrice){if(tokens>0){sellPct(1,'SL');tpPrice=null;slPrice=null;}else slPrice=null;if(gameMode!=='paper')eliminatePlayer('💀 DEFEAT','Stop Loss hit!');else speakOrderFilled();}
+}
+function resetMoney(){ cash=100;tokens=0;avgEntry=0;realized=0;tpPrice=null;slPrice=null;limitOrderPrice=null;tradeMarkers=[];tradeCount=0;tradeLog=[];logTrade('Cash reset to $100.00');updateUI();draw(); }
+
+function sma(d,p){const o=[];for(let i=0;i<d.length;i++){if(i<p-1){o.push(null);continue;}let s=0;for(let j=i-p+1;j<=i;j++)s+=d[j].c;o.push(s/p);}return o;}
+function ema(d,p){const o=[],k=2/(p+1);let prev=null;for(let i=0;i<d.length;i++){prev=i===0?d[i].c:d[i].c*k+prev*(1-k);o.push(i<p-1?null:prev);}return o;}
+function bollinger(d,p=20,m=2){const mid=sma(d,p),up=[],lo=[];for(let i=0;i<d.length;i++){if(mid[i]==null){up.push(null);lo.push(null);continue;}let s=0;for(let j=i-p+1;j<=i;j++){const x=d[j].c-mid[i];s+=x*x;}const sd=Math.sqrt(s/p);up.push(mid[i]+sd*m);lo.push(mid[i]-sd*m);}return{mid,up,lo};}
+function calcVWAP(d){let pv=0,v=0;return d.map(x=>{pv+=((x.h+x.l+x.c)/3)*x.v;v+=x.v;return v>0?pv/v:x.c;});}
+function calcRSI(d,p=14){const o=[];let g=0,l=0;for(let i=0;i<d.length;i++){if(i===0){o.push(null);continue;}const df=d[i].c-d[i-1].c;const gn=df>0?df:0,ls=df<0?-df:0;if(i<=p){g+=gn/p;l+=ls/p;o.push(i===p?(l===0?100:100-100/(1+g/l)):null);}else{g=(g*(p-1)+gn)/p;l=(l*(p-1)+ls)/p;o.push(l===0?100:100-100/(1+g/l));}}return o;}
+function updateAnalysis(){if(candles.length<10)return;const c=candles.map(x=>x.c),chg=((c[c.length-1]-c[0])/c[0]*100).toFixed(1),r=calcRSI(candles,14).pop();$('analysisBox').innerHTML=`<b>Change:</b> ${chg}% · <b>RSI:</b> ${r!=null?r.toFixed(0):'—'}`;}
+
+function metrics(){
+  const rect=chartWrap.getBoundingClientRect(), W=rect.width||1200, H=rect.height||440;
+  const all=candles.concat(hidden.slice(0,shown));
+  let lo=all.length?Math.min(...all.map(x=>x.l)):0.0001, hi=all.length?Math.max(...all.map(x=>x.h)):0.001;
+  if(tokens>0){lo=Math.min(lo,avgEntry);hi=Math.max(hi,avgEntry);}
+  if(tpPrice)hi=Math.max(hi,tpPrice); if(slPrice)lo=Math.min(lo,slPrice); if(limitOrderPrice){lo=Math.min(lo,limitOrderPrice);hi=Math.max(hi,limitOrderPrice);}
+  const pad=(hi-lo)*0.08||lo*0.05; lo-=pad; hi+=pad;
+  view.zoomY=1; view.panY=0;
+  const span=Math.max(1e-12,hi-lo);
+  const zLo=lo, zHi=hi;
+
+  const left=68,right=16,top=16,rsiH=showRSI?86:0,bottom=28+rsiH;
+  const mainH=Math.max(120,H-top-bottom);
+  const plotW=Math.max(100,W-left-right);
+  const baseCount=Math.max(all.length+2,50);
+  const cw=(plotW/baseCount)*clamp(view.zoomX,0.4,8);
+  const visibleCount=plotW/cw;
+  const maxPanX=Math.max(0,all.length-Math.min(all.length,visibleCount*0.5)+6);
+  view.panX=clamp(view.panX,-6,maxPanX);
+  const startIdx=all.length-visibleCount-view.panX;
+  return{W,H,all,lo:zLo,hi:zHi,left,right,top,bottom,rsiH,mainH,plotW,cw,startIdx};
+}
+function priceToY(p,m){return m.top+(m.hi-p)/(m.hi-m.lo)*m.mainH;}
+function yToPrice(y,m){return m.hi-(y-m.top)/m.mainH*(m.hi-m.lo);}
+function indexToX(i,m){return m.left+(i-m.startIdx)*m.cw+m.cw/2;}
+function xToIndex(x,m){return m.startIdx+(x-m.left)/m.cw-0.5;}
+function pixelToChart(pt,m){return{i:xToIndex(pt.x,m),p:yToPrice(pt.y,m)};}
+function chartToPixel(pt,m){return{x:indexToX(pt.i,m),y:priceToY(pt.p,m)};}
+function shiftDrawingsLeft(){
+  drawings.forEach(d=>{if(d.points)d.points.forEach(p=>{if(typeof p.i==='number')p.i-=1;});});
+  tradeMarkers.forEach(t=>t.i-=1);
+}
+
+function hideDrawDeleteBtn(){
+  deletePopupState={idx:-1,x:0,y:0};
+  const btn=$('drawDeleteBtn');
+  if(btn) btn.classList.remove('show');
+}
+function showDrawDeleteBtn(idx,x,y){
+  const btn=$('drawDeleteBtn');
+  if(!btn) return;
+  deletePopupState={idx,x,y};
+  btn.style.left=`${clamp(x,36,(chartWrap.clientWidth||800)-36)}px`;
+  btn.style.top=`${clamp(y,28,(chartWrap.clientHeight||400)-12)}px`;
+  btn.classList.add('show');
+}
+function distToSegment(px,py,x1,y1,x2,y2){
+  const dx=x2-x1,dy=y2-y1,lenSq=dx*dx+dy*dy;
+  if(lenSq<1e-6) return Math.hypot(px-x1,py-y1);
+  const t=clamp(((px-x1)*dx+(py-y1)*dy)/lenSq,0,1);
+  return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));
+}
+function hitTestDrawing(d,pos,m){
+  const pts=d.points; if(!pts||!pts.length) return false;
+  const tol=10;
+  if(d.type==='horiz'){
+    const y=priceToY(pts[0].p,m);
+    return pos.x>=m.left&&pos.x<=m.W-m.right&&Math.abs(pos.y-y)<=tol;
+  }
+  if(d.type==='vert'){
+    const x=indexToX(pts[0].i,m);
+    return pos.y>=m.top&&pos.y<=m.top+m.mainH&&Math.abs(pos.x-x)<=tol;
+  }
+  if(!pts[1]) return false;
+  const p1=chartToPixel(pts[0],m), p2=chartToPixel(pts[1],m);
+  if(d.type==='trend') return distToSegment(pos.x,pos.y,p1.x,p1.y,p2.x,p2.y)<=tol;
+  if(d.type==='ray'){
+    const dx=p2.x-p1.x,dy=p2.y-p1.y,t=Math.abs(dx)>1e-4?(m.W-m.right-p1.x)/dx:10;
+    const ex=t>0?p1.x+dx*t:p2.x, ey=t>0?p1.y+dy*t:p2.y;
+    return distToSegment(pos.x,pos.y,p1.x,p1.y,ex,ey)<=tol;
+  }
+  if(d.type==='rect'){
+    const minX=Math.min(p1.x,p2.x),maxX=Math.max(p1.x,p2.x),minY=Math.min(p1.y,p2.y),maxY=Math.max(p1.y,p2.y);
+    const nearEdge=(pos.x>=minX-tol&&pos.x<=maxX+tol&&(Math.abs(pos.y-minY)<=tol||Math.abs(pos.y-maxY)<=tol))||(pos.y>=minY-tol&&pos.y<=maxY+tol&&(Math.abs(pos.x-minX)<=tol||Math.abs(pos.x-maxX)<=tol));
+    return nearEdge||(pos.x>=minX&&pos.x<=maxX&&pos.y>=minY&&pos.y<=maxY);
+  }
+  if(d.type==='fib'){
+    const levels=[0,0.236,0.382,0.5,0.618,0.786,1],x1=Math.min(p1.x,p2.x),x2=Math.max(p1.x,p2.x)||(m.W-m.right);
+    return levels.some(lv=>pos.x>=x1-tol&&pos.x<=x2+tol&&Math.abs(pos.y-(p1.y+(p2.y-p1.y)*lv))<=tol);
+  }
+  if(d.type==='channel'){
+    const dy=p2.y-p1.y,offset=pts[2]?(priceToY(pts[2].p,m)-p1.y):(dy*0.45||28);
+    return distToSegment(pos.x,pos.y,p1.x,p1.y,p2.x,p2.y)<=tol||distToSegment(pos.x,pos.y,p1.x,p1.y+offset,p2.x,p2.y+offset)<=tol;
+  }
+  return false;
+}
+function findDrawingHandleAt(d, pos, m) {
+  const pts = d.points;
+  if (!pts || !pts.length) return null;
+  const tol = 12;
+
+  if (d.type === 'rect' && pts[1]) {
+    const p1 = chartToPixel(pts[0], m);
+    const p2 = chartToPixel(pts[1], m);
+    const minX = Math.min(p1.x, p2.x), maxX = Math.max(p1.x, p2.x);
+    const minY = Math.min(p1.y, p2.y), maxY = Math.max(p1.y, p2.y);
+
+    const leftIdx = p1.x <= p2.x ? 0 : 1, rightIdx = 1 - leftIdx;
+    const topIdx = p1.y <= p2.y ? 0 : 1, bottomIdx = 1 - topIdx;
+
+    const nearL = Math.abs(pos.x - minX) <= tol && pos.y >= minY - tol && pos.y <= maxY + tol;
+    const nearR = Math.abs(pos.x - maxX) <= tol && pos.y >= minY - tol && pos.y <= maxY + tol;
+    const nearT = Math.abs(pos.y - minY) <= tol && pos.x >= minX - tol && pos.x <= maxX + tol;
+    const nearB = Math.abs(pos.y - maxY) <= tol && pos.x >= minX - tol && pos.x <= maxX + tol;
+
+    if (nearL || nearR || nearT || nearB) {
+      return {
+        handleIdx: 0,
+        rectEdge: {
+          xIdx: nearL ? leftIdx : nearR ? rightIdx : -1,
+          yIdx: nearT ? topIdx : nearB ? bottomIdx : -1
+        }
+      };
+    }
+    return null;
+  }
+
+  if ((d.type === 'trend' || d.type === 'ray' || d.type === 'fib' || d.type === 'channel') && pts[1]) {
+    const p1 = chartToPixel(pts[0], m);
+    const p2 = chartToPixel(pts[1], m);
+    if (Math.hypot(pos.x - p1.x, pos.y - p1.y) <= tol) return { handleIdx: 0, rectEdge: null };
+    if (Math.hypot(pos.x - p2.x, pos.y - p2.y) <= tol) return { handleIdx: 1, rectEdge: null };
+  }
+  return null;
+}
+
+function findDrawingAt(pos,m){
+  for(let i=drawings.length-1;i>=0;i--) if(hitTestDrawing(drawings[i],pos,m)) return i;
+  return -1;
+}
+
+function drawLineSeries(series,m,color,width=1.3,dash=[]){
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=width; ctx.setLineDash(dash);
+  ctx.beginPath(); let st=false;
+  series.forEach((v,i)=>{if(v==null||!isFinite(v))return;const x=indexToX(i,m),y=priceToY(v,m);if(!st){ctx.moveTo(x,y);st=true;}else ctx.lineTo(x,y);});
+  ctx.stroke(); ctx.restore();
+}
+
+function drawDrawingItem(d,m,isPreview=false){
+  const pts=d.points; if(!pts||!pts.length) return;
+  const col=d.color||drawColor;
+  const idx=drawings.indexOf(d);
+  ctx.save(); ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=isPreview?1.4:1.8;
+  if(isPreview) ctx.setLineDash([5,4]);
+  if(!isPreview&&idx!==-1&&idx===selectedDrawingIdx){
+    ctx.lineWidth=2.8; ctx.shadowColor=col; ctx.shadowBlur=8;
+  }
+
+  if(d.type==='horiz'){
+    const y=priceToY(pts[0].p,m);
+    ctx.beginPath(); ctx.moveTo(m.left,y); ctx.lineTo(m.W-m.right,y); ctx.stroke();
+    ctx.font='10px system-ui'; ctx.fillText(fmtPrice(pts[0].p),m.left+6,y-4);
+  } else if(d.type==='vert'){
+    const x=indexToX(pts[0].i,m);
+    ctx.beginPath(); ctx.moveTo(x,m.top); ctx.lineTo(x,m.top+m.mainH); ctx.stroke();
+  } else if(pts[1]){
+    const p1=chartToPixel(pts[0],m), p2=chartToPixel(pts[1],m);
+    if(d.type==='trend'){
+      ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y); ctx.stroke();
+    } else if(d.type==='ray'){
+      const dx=p2.x-p1.x, dy=p2.y-p1.y;
+      const t=Math.abs(dx)>1e-4?(m.W-m.right-p1.x)/dx:10;
+      const ex=t>0?p1.x+dx*t:p2.x, ey=t>0?p1.y+dy*t:p2.y;
+      ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(ex,ey); ctx.stroke();
+    } else if(d.type==='rect'){
+      const x=Math.min(p1.x,p2.x), y=Math.min(p1.y,p2.y), w=Math.abs(p2.x-p1.x), h=Math.abs(p2.y-p1.y);
+      ctx.globalAlpha=0.14; ctx.fillRect(x,y,w,h); ctx.globalAlpha=1; ctx.strokeRect(x,y,w,h);
+    } else if(d.type==='fib'){
+      const levels=[0,0.236,0.382,0.5,0.618,0.786,1];
+      const x1=Math.min(p1.x,p2.x), x2=Math.max(p1.x,p2.x)||m.W-m.right;
+      levels.forEach(lv=>{
+        const py=p1.y+(p2.y-p1.y)*lv;
+        ctx.globalAlpha=lv===0||lv===1?0.9:0.55;
+        ctx.beginPath(); ctx.moveTo(x1,py); ctx.lineTo(x2,py); ctx.stroke();
+        ctx.globalAlpha=1; ctx.font='10px system-ui'; ctx.fillText((lv*100).toFixed(1)+'%',x1+4,py-3);
+      });
+    } else if(d.type==='channel'){
+      const dy=p2.y-p1.y;
+      const offset=pts[2]?(priceToY(pts[2].p,m)-p1.y):(dy*0.45||28);
+      ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y); ctx.stroke();
+      ctx.globalAlpha=0.1; ctx.beginPath();
+      ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y); ctx.lineTo(p2.x,p2.y+offset); ctx.lineTo(p1.x,p1.y+offset);
+      ctx.closePath(); ctx.fill();
+      ctx.globalAlpha=0.75; ctx.setLineDash([4,4]);
+      ctx.beginPath(); ctx.moveTo(p1.x,p1.y+offset); ctx.lineTo(p2.x,p2.y+offset); ctx.stroke();
+    }
+  }
+
+  // Draw resize handles on the selected drawing
+  if (!isPreview && idx !== -1 && idx === selectedDrawingIdx && pts.length) {
+    ctx.shadowBlur = 0;
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#0c0f14';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2;
+
+    const drawDot = (x, y) => {
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    };
+
+    if (d.type === 'rect' && pts[1]) {
+      const p1 = chartToPixel(pts[0], m), p2 = chartToPixel(pts[1], m);
+      drawDot(p1.x, p1.y);
+      drawDot(p2.x, p2.y);
+      drawDot(p1.x, p2.y);
+      drawDot(p2.x, p1.y);
+    } else if (pts[1] && (d.type === 'trend' || d.type === 'ray' || d.type === 'fib' || d.type === 'channel')) {
+      const p1 = chartToPixel(pts[0], m), p2 = chartToPixel(pts[1], m);
+      drawDot(p1.x, p1.y);
+      drawDot(p2.x, p2.y);
+    }
+  }
+  ctx.restore();
+}
+
+function draw(){
+  const m=metrics(), {W,H,all,lo,hi,left,right,top,rsiH,mainH,cw}=m;
+  ctx.clearRect(0,0,W,H); ctx.fillStyle='#0a0d12'; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#1a2030'; ctx.lineWidth=1; ctx.fillStyle='#6b7689'; ctx.font='10px system-ui';
+  for(let i=0;i<5;i++){const y=top+mainH*i/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(W-right,y);ctx.stroke();ctx.fillText(fmtPrice(hi-(hi-lo)*i/4).replace('$',''),3,y+3);}
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left,top,W-left-right,mainH);
+  ctx.clip();
+
+  if(showMA){drawLineSeries(sma(all,9),m,'#ffc857',1.3);drawLineSeries(sma(all,21),m,'#4d9fff',1.3);}
+  if(showEMA){drawLineSeries(ema(all,12),m,'#ff9f43',1.3);drawLineSeries(ema(all,26),m,'#b57bff',1.3);}
+  if(showBB){const bb=bollinger(all,20,2);drawLineSeries(bb.up,m,'rgba(122,162,255,0.65)',1,[4,3]);drawLineSeries(bb.mid,m,'rgba(122,162,255,0.4)',1);drawLineSeries(bb.lo,m,'rgba(122,162,255,0.65)',1,[4,3]);}
+  if(showVWAP){drawLineSeries(calcVWAP(all),m,'#00d4a1',1.4,[3,2]);}
+
+  const bw=Math.max(2.5,cw*0.62), y=v=>priceToY(v,m);
+  all.forEach((d,i)=>{
+    const x=indexToX(i,m);
+    if(x<left-bw||x>W-right+bw) return;
+    const up=d.c>=d.o;
+    ctx.strokeStyle=up?'#00d4a1':'#ff4d6a';ctx.fillStyle=up?'#00d4a1':'#ff4d6a';
+    ctx.beginPath();ctx.moveTo(x,y(d.h));ctx.lineTo(x,y(d.l));ctx.stroke();
+    ctx.fillRect(x-bw/2,Math.min(y(d.o),y(d.c)),bw,Math.max(2,Math.abs(y(d.o)-y(d.c))));
+  });
+
+  tradeMarkers.forEach(t=>{
+    if(t.i<0||t.i>=all.length)return;
+    const x=indexToX(t.i,m), ty=y(t.p);
+    ctx.fillStyle=t.side==='buy'?'#00d4a1':'#ff4d6a';
+    ctx.beginPath();
+    if(t.side==='buy'){ctx.moveTo(x,ty-6);ctx.lineTo(x-5,ty+4);ctx.lineTo(x+5,ty+4);}
+    else{ctx.moveTo(x,ty+6);ctx.lineTo(x-5,ty-4);ctx.lineTo(x+5,ty-4);}
+    ctx.closePath(); ctx.fill();
+  });
+
+  const drawLevel=(val,color,label,dash=[5,3])=>{
+    if(val==null)return;
+    const ly=y(val);
+    ctx.save(); ctx.strokeStyle=color; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(left,ly); ctx.lineTo(W-right,ly); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=color; ctx.font='10px system-ui'; ctx.fillText(`${label} ${fmtPrice(val)}`,W-right-118,ly-3); ctx.restore();
+  };
+  if(tokens>0&&avgEntry>0) drawLevel(avgEntry,currentPrice()>=avgEntry?'#00d4a1':'#ff4d6a','AVG',[6,4]);
+  drawLevel(limitOrderPrice,'#4d9fff','LIMIT',[5,3]);
+  drawLevel(tpPrice,'#00d4a1','TP',[4,3]);
+  drawLevel(slPrice,'#ff4d6a','SL',[4,3]);
+
+  drawings.forEach(d=>drawDrawingItem(d,m,false));
+  if(drawing&&startPt&&tempPt){
+    const c1=pixelToChart(startPt,m), c2=pixelToChart(tempPt,m);
+    drawDrawingItem({type:drawMode,points:drawMode==='horiz'?[{i:0,p:c1.p}]:[c1,c2],color:drawColor},m,true);
+  }
+  ctx.restore();
+
+  if(showRSI){
+    const rTop=top+mainH+14, rH=Math.max(40,rsiH-18);
+    ctx.fillStyle='#0d1118'; ctx.fillRect(left,rTop,W-left-right,rH);
+    ctx.strokeStyle='#222a3a'; ctx.strokeRect(left,rTop,W-left-right,rH);
+    const y70=rTop+rH*0.3, y30=rTop+rH*0.7;
+    ctx.save(); ctx.strokeStyle='rgba(255,200,87,0.35)'; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(left,y70); ctx.lineTo(W-right,y70); ctx.moveTo(left,y30); ctx.lineTo(W-right,y30); ctx.stroke(); ctx.restore();
+    ctx.fillStyle='#6b7689'; ctx.font='10px system-ui'; ctx.fillText('RSI',6,rTop+12); ctx.fillText('70',left-22,y70+3); ctx.fillText('30',left-22,y30+3);
+    const rsi=calcRSI(all,14);
+    ctx.strokeStyle='#b57bff'; ctx.lineWidth=1.4; ctx.beginPath(); let st=false;
+    rsi.forEach((v,i)=>{if(v==null)return;const x=indexToX(i,m),ry=rTop+(1-v/100)*rH;if(!st){ctx.moveTo(x,ry);st=true;}else ctx.lineTo(x,ry);});
+    ctx.stroke();
+  }
+
+  if(hoverPt&&hoverPt.x>=left&&hoverPt.x<=W-right&&hoverPt.y>=top&&hoverPt.y<=top+mainH){
+    ctx.save(); ctx.strokeStyle='rgba(240,243,248,0.28)'; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(hoverPt.x,top); ctx.lineTo(hoverPt.x,top+mainH); ctx.moveTo(left,hoverPt.y); ctx.lineTo(W-right,hoverPt.y); ctx.stroke(); ctx.restore();
+    const hp=yToPrice(hoverPt.y,m);
+    ctx.fillStyle='#1a1f27'; ctx.fillRect(2,hoverPt.y-9,left-6,18);
+    ctx.fillStyle='#f0f3f8'; ctx.font='10px system-ui'; ctx.fillText(fmtPrice(hp).replace('$',''),4,hoverPt.y+3);
+  }
+}
+
+function getPos(e){const r=canvas.getBoundingClientRect();const cx=e.touches?e.touches[0].clientX:e.clientX,cy=e.touches?e.touches[0].clientY:e.clientY;return{x:cx-r.left,y:cy-r.top};}
+function setTool(mode){drawMode=mode;dragTarget=null;dragDrawingIdx=-1;dragLastChartPt=null;isPanningView=false;drawing=false;startPt=null;tempPt=null;['toolNone','toolTrend','toolRay','toolHoriz','toolVert','toolRect','toolFib','toolChannel'].forEach(id=>$(id).classList.remove('tool-active'));const map={none:'toolNone',trend:'toolTrend',ray:'toolRay',horiz:'toolHoriz',vert:'toolVert',rect:'toolRect',fib:'toolFib',channel:'toolChannel'};if(map[mode])$(map[mode]).classList.add('tool-active');}
+
+function touchDist(t0,t1){return Math.hypot(t1.clientX-t0.clientX,t1.clientY-t0.clientY);}
+function onDown(e){
+  e.preventDefault();
+  ensureAudio();
+  if(e.touches&&e.touches.length===2){
+    const r=canvas.getBoundingClientRect();
+    const midX=((e.touches[0].clientX+e.touches[1].clientX)/2)-r.left;
+    const m=metrics();
+    pinchState={startDist:Math.max(10,touchDist(e.touches[0],e.touches[1])),startZoomX:view.zoomX,anchorIdx:xToIndex(midX,m)};
+    isPanningView=false;drawing=false;dragTarget=null;dragDrawingIdx=-1;hideDrawDeleteBtn();
+    return;
+  }
+  const pos=getPos(e), m=metrics();
+  const isMiddleClick=!e.touches&&e.button===1;
+
+  if(!isMiddleClick){
+    if(tpPrice!=null&&Math.abs(pos.y-priceToY(tpPrice,m))<=14){dragTarget='tp';hideDrawDeleteBtn();return;}
+    if(slPrice!=null&&Math.abs(pos.y-priceToY(slPrice,m))<=14){dragTarget='sl';hideDrawDeleteBtn();return;}
+    if(limitOrderPrice!=null&&Math.abs(pos.y-priceToY(limitOrderPrice,m))<=14){dragTarget='limit';hideDrawDeleteBtn();return;}
+
+    // First check resize handles on drawings
+    for (let i = drawings.length - 1; i >= 0; i--) {
+      const h = findDrawingHandleAt(drawings[i], pos, m);
+      if (h) {
+        selectedDrawingIdx = i;
+        dragDrawingIdx = i;
+        dragHandleIdx = h.handleIdx;
+        dragRectCorner = h.rectEdge;
+        dragLastChartPt = pixelToChart(pos, m);
+        hideDrawDeleteBtn();
+        draw();
+        return;
+      }
+    }
+
+    const hitIdx=findDrawingAt(pos,m);
+    if(hitIdx!==-1){
+      selectedDrawingIdx=hitIdx;
+      dragDrawingIdx=hitIdx;
+      dragHandleIdx=-1;
+      dragRectCorner=null;
+      dragLastChartPt=pixelToChart(pos,m);
+      const now=Date.now();
+      if(drawClickTracker.idx===hitIdx&&now-drawClickTracker.lastAt<=650) drawClickTracker.count+=1;
+      else drawClickTracker={idx:hitIdx,count:1,lastAt:now};
+      drawClickTracker.lastAt=now;
+      if(drawClickTracker.count>=3){ showDrawDeleteBtn(hitIdx,pos.x,pos.y); drawClickTracker.count=0; }
+      else if(deletePopupState.idx!==hitIdx) hideDrawDeleteBtn();
+      draw();
+      return;
+    }
+  }
+
+  selectedDrawingIdx=-1;
+  drawClickTracker={idx:-1,count:0,lastAt:0};
+  hideDrawDeleteBtn();
+
+  if(isMiddleClick||drawMode==='none'){
+    isPanningView=true;
+    panStartClient=pos;
+    panStartView={panX:view.panX,panY:view.panY,cw:m.cw,mainH:m.mainH};
+    canvas.style.cursor='grabbing';
+    draw();
+    return;
+  }
+  drawing=true; startPt=pos; tempPt=pos;
+}
+
+function onMove(e){
+  const pos=getPos(e), m=metrics();
+  hoverPt=pos;
+  if(dragTarget){
+    e.preventDefault();
+    const p=Math.max(1e-9,yToPrice(pos.y,m));
+    if(dragTarget==='tp')tpPrice=p; else if(dragTarget==='sl')slPrice=p; else limitOrderPrice=p;
+    updateUI(); draw(); return;
+  }
+  if (dragDrawingIdx !== -1 && drawings[dragDrawingIdx] && dragLastChartPt) {
+    e.preventDefault();
+    const curChartPt = pixelToChart(pos, m);
+    const d = drawings[dragDrawingIdx];
+
+    if (dragRectCorner) {
+      if (dragRectCorner.xIdx !== -1) d.points[dragRectCorner.xIdx].i = curChartPt.i;
+      if (dragRectCorner.yIdx !== -1) d.points[dragRectCorner.yIdx].p = Math.max(1e-9, curChartPt.p);
+    } else if (dragHandleIdx !== -1 && d.points[dragHandleIdx]) {
+      d.points[dragHandleIdx].i = curChartPt.i;
+      d.points[dragHandleIdx].p = Math.max(1e-9, curChartPt.p);
+    } else {
+      const di = curChartPt.i - dragLastChartPt.i;
+      const dp = curChartPt.p - dragLastChartPt.p;
+      d.points.forEach(pt => {
+        if (typeof pt.i === 'number') pt.i += di;
+        if (typeof pt.p === 'number') pt.p = Math.max(1e-9, pt.p + dp);
+      });
+    }
+
+    dragLastChartPt = curChartPt;
+    if (deletePopupState.idx === dragDrawingIdx) showDrawDeleteBtn(dragDrawingIdx, pos.x, pos.y);
+    draw(); return;
+  }
+  if(e.touches&&e.touches.length===2&&pinchState){
+    e.preventDefault();
+    const m=metrics();
+    const dist=Math.max(10,touchDist(e.touches[0],e.touches[1]));
+    const nextZoom=clamp(pinchState.startZoomX*(dist/pinchState.startDist),0.4,8);
+    const prevZoom=view.zoomX;
+    view.zoomX=nextZoom;
+    const ratio=prevZoom/view.zoomX;
+    const allLen=m.all.length;
+    const curRightEdge=allLen-view.panX;
+    const nextRightEdge=pinchState.anchorIdx+(curRightEdge-pinchState.anchorIdx)*ratio;
+    view.panX=allLen-nextRightEdge;
+    updateZoomTag(); draw(); return;
+  }
+  if(isPanningView&&panStartClient&&panStartView){
+    e.preventDefault();
+    const dx=pos.x-panStartClient.x;
+    view.panX=panStartView.panX+dx/Math.max(1,panStartView.cw);
+    view.panY=0;
+    draw(); return;
+  }
+  if(drawing){e.preventDefault();tempPt=pos;draw();return;}
+  let hoverCursor = null;
+  for (let i = drawings.length - 1; i >= 0; i--) {
+    const h = findDrawingHandleAt(drawings[i], pos, m);
+    if (h) {
+      if (h.rectEdge) {
+        hoverCursor = (h.rectEdge.xIdx !== -1 && h.rectEdge.yIdx !== -1)
+          ? 'nwse-resize'
+          : (h.rectEdge.xIdx !== -1 ? 'ew-resize' : 'ns-resize');
+      } else {
+        hoverCursor = 'nwse-resize';
+      }
+      break;
+    }
+  }
+  if (!hoverCursor) {
+    const hoverHit = findDrawingAt(pos, m);
+    hoverCursor = hoverHit !== -1 ? 'grab' : (drawMode === 'none' ? 'grab' : 'crosshair');
+  }
+  canvas.style.cursor = hoverCursor;
+  if(drawMode==='none')draw();
+}
+
+function onUp(e){
+  if(e&&e.touches&&e.touches.length<2) pinchState=null;
+  if(!e||!e.touches||e.touches.length===0) pinchState=null;
+  if(dragTarget){dragTarget=null;return;}
+  if(dragDrawingIdx!==-1){dragDrawingIdx=-1;dragHandleIdx=-1;dragRectCorner=null;dragLastChartPt=null;return;}
+  if(isPanningView){isPanningView=false;panStartClient=null;panStartView=null;canvas.style.cursor=drawMode==='none'?'grab':'crosshair';return;}
+  if(!drawing||!startPt){drawing=false;return;}
+  const p=tempPt||startPt, m=metrics(), c1=pixelToChart(startPt,m), c2=pixelToChart(p,m);
+  if(drawMode==='horiz')drawings.push({type:'horiz',points:[{i:0,p:c1.p}],color:drawColor});
+  else if(drawMode==='vert')drawings.push({type:'vert',points:[{i:c1.i,p:c1.p}],color:drawColor});
+  else drawings.push({type:drawMode,points:[c1,c2],color:drawColor});
+  selectedDrawingIdx=drawings.length-1;
+  drawing=false; startPt=null; tempPt=null; draw();
+}
+
+function onWheel(e){
+  e.preventDefault();
+  const pos=getPos(e), m=metrics();
+  const factor=e.deltaY<0?1.15:1/1.15;
+  const anchorIdx=xToIndex(pos.x,m);
+  const prevZoom=view.zoomX;
+  view.zoomX=clamp(view.zoomX*factor,0.4,8);
+  const ratio=prevZoom/view.zoomX;
+  const allLen=m.all.length;
+  const curRightEdge=allLen-view.panX;
+  const nextRightEdge=anchorIdx+(curRightEdge-anchorIdx)*ratio;
+  view.panX=allLen-nextRightEdge;
+  updateZoomTag(); hideDrawDeleteBtn(); draw();
+}
+
+canvas.addEventListener('mousedown',onDown);canvas.addEventListener('mousemove',onMove);window.addEventListener('mouseup',onUp);
+canvas.addEventListener('mouseleave',()=>{hoverPt=null;if(!drawing&&!isPanningView)draw();});
+canvas.addEventListener('touchstart',onDown,{passive:false});canvas.addEventListener('touchmove',onMove,{passive:false});window.addEventListener('touchend',onUp);
+canvas.addEventListener('wheel',onWheel,{passive:false});
+canvas.addEventListener('dblclick',resetChartView);
+canvas.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
+window.addEventListener('resize',()=>{syncCanvasSize();draw();});
+window.addEventListener('keydown',e=>{if(e.key==='Escape')hideDrawDeleteBtn();});
+document.querySelectorAll('.color-swatch').forEach(el=>{el.onclick=()=>{document.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('active'));el.classList.add('active');drawColor=el.getAttribute('data-c');};});
+
+$('drawDeleteBtn').onclick=()=>{
+  const idx=deletePopupState.idx;
+  if(idx>=0&&idx<drawings.length) drawings.splice(idx,1);
+  if(selectedDrawingIdx===idx) selectedDrawingIdx=-1;
+  hideDrawDeleteBtn(); draw();
+};
+$('resetViewBtn').onclick=resetChartView;
+
+let resizingChart=false, resizeStartY=0, resizeStartH=440;
+$('resizeHandle').addEventListener('mousedown',e=>{resizingChart=true;resizeStartY=e.clientY;resizeStartH=chartWrap.getBoundingClientRect().height;e.preventDefault();});
+$('resizeHandle').addEventListener('touchstart',e=>{resizingChart=true;resizeStartY=e.touches[0].clientY;resizeStartH=chartWrap.getBoundingClientRect().height;e.preventDefault();},{passive:false});
+window.addEventListener('mousemove',e=>{if(!resizingChart)return;const h=clamp(resizeStartH+(e.clientY-resizeStartY),260,Math.floor(window.innerHeight*0.85));chartWrap.style.height=h+'px';syncCanvasSize();draw();});
+window.addEventListener('touchmove',e=>{if(!resizingChart)return;const h=clamp(resizeStartH+(e.touches[0].clientY-resizeStartY),260,Math.floor(window.innerHeight*0.85));chartWrap.style.height=h+'px';syncCanvasSize();draw();},{passive:false});
+window.addEventListener('mouseup',()=>{if(resizingChart){resizingChart=false;try{localStorage.setItem(CHART_HEIGHT_KEY,String(chartWrap.getBoundingClientRect().height));}catch(e){}}});
+window.addEventListener('touchend',()=>{if(resizingChart){resizingChart=false;try{localStorage.setItem(CHART_HEIGHT_KEY,String(chartWrap.getBoundingClientRect().height));}catch(e){}}});
+
+const CANDLE_DURATION_MS=3000;
+let candleElapsedMs=0, liveFrameId=null, lastFrameTs=null, activeCandleOpen=null, activeCandleTarget=null, activeCandleMom=0;
+function prepareNextLiveCandle(){
+  const last=candles[candles.length-1],open=last?last.c:0.001;
+  activeCandleMom=last?clamp((last.c-last.o)/Math.max(last.o,1e-12)*0.72+rand(-0.008,0.008),-0.08,0.08):0;
+  activeCandleOpen=open; activeCandleTarget=Math.max(open*0.12,open+activeCandleMom*open+rand(-open*0.02,open*0.02));
+  candles.push({o:open,c:open,h:open,l:open,v:rand(80,350)});
+  candleElapsedMs=0;
+}
+function stepLiveCandle(ts){
+  if(paused){lastFrameTs=null;liveFrameId=null;return;}
+  if(lastFrameTs==null)lastFrameTs=ts;
+  const dt=Math.min(100,ts-lastFrameTs);lastFrameTs=ts;
+  if(activeCandleOpen==null)prepareNextLiveCandle();
+  candleElapsedMs+=dt*playSpeed;
+  const cur=candles[candles.length-1];
+  if(cur){const nextPrice=Math.max(activeCandleOpen*0.08,cur.c+(activeCandleTarget-cur.c)*0.12+(Math.random()-0.5)*activeCandleOpen*0.006);cur.c=nextPrice;cur.h=Math.max(cur.h,nextPrice);cur.l=Math.min(cur.l,nextPrice);}
+  checkAutoOrders();updateUI();draw();
+  if(candleElapsedMs>=CANDLE_DURATION_MS){if(cur)cur.c=activeCandleTarget;updateAnalysis();prepareNextLiveCandle();}
+  liveFrameId=requestAnimationFrame(stepLiveCandle);
+}
+function restartTickTimer(){if(liveFrameId){cancelAnimationFrame(liveFrameId);liveFrameId=null;}lastFrameTs=null;if(!paused)liveFrameId=requestAnimationFrame(stepLiveCandle);}
+function setSpeed(n){
+  if(gameMode!=='paper')n=1;
+  playSpeed=clamp(Math.round(parseFloat(n)*10)/10,0.1,5);
+  $('speedSlider').value=playSpeed;
+  $('speedLabel').textContent=playSpeed.toFixed(1)+'x';
+  [['spd01',0.1],['spd1',1],['spd2',2],['spd5',5]].forEach(([id,v])=>$(id).classList.toggle('tool-active',Math.abs(playSpeed-v)<0.05));
+}
+
+function submitCallout(){
+  const dir=$('callDir').value, text=($('callText').value||'').trim(), stars=Math.max(1,Math.min(5,2+(text.length>15?1:0)+(text.length>40?1:0)+1));
+  $('callFeedback').innerHTML=`<span class="stars">${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</span> <b>${stars}/5</b>`;
+  $('calloutLog').innerHTML=`<div>${escapeHtml(dir)}: ${escapeHtml(text||'no note')} → ${stars}★</div>`+$('calloutLog').innerHTML;
+  if(account){account.stats.callouts=(account.stats.callouts||0)+1;bumpViews(0.5);}
+  $('callText').value='';
+}
+function pick(v){if(guess||shown>0)return;guess=v;['guessUp','guessDown','guessSide'].forEach(id=>$(id).disabled=true);updateAnalysis();}
+function reveal(){
+  if(shown>=hidden.length||!guess)return;
+  shown=hidden.length;
+  played++;if(guess===actual)correct++;
+  $('played').textContent=played;$('correct').textContent=correct;$('accuracy').textContent=Math.round(correct/played*100)+'%';
+  $('reveal').disabled=true;
+  checkAutoOrders();updateUI();draw();
+}
+
+setInterval(()=>{
+  sessionSeconds=Math.floor((Date.now()-sessionStart)/1000);
+  $('sessionTime').textContent=formatTime(sessionSeconds);
+  if(account&&sessionSeconds>0&&sessionSeconds%30===0){account.stats.totalTimeSec=(account.stats.totalTimeSec||0)+30;sessionStart=Date.now();sessionSeconds=0;syncCurrentAccountToStore();refreshAccountUI();}
+},1000);
+
+// Events
+$('buyBtn').onclick=buy;$('sellBtn').onclick=()=>sellPct(1);$('sell25').onclick=()=>sellPct(0.25);$('sell50').onclick=()=>sellPct(0.5);
+$('resetMoney').onclick=resetMoney;$('setTPSL').onclick=setTPSL;$('clearTPSL').onclick=clearTPSL;
+$('setLimitBtn').onclick=setLimitOrder;$('clearLimitBtn').onclick=clearLimitOrder;
+$('submitCall').onclick=submitCallout;$('guessUp').onclick=()=>pick('UP');$('guessDown').onclick=()=>pick('DOWN');$('guessSide').onclick=()=>pick('SIDEWAYS');
+$('reveal').onclick=reveal;$('next').onclick=makeScenario;
+$('toolNone').onclick=()=>setTool('none');$('toolTrend').onclick=()=>setTool('trend');$('toolRay').onclick=()=>setTool('ray');$('toolHoriz').onclick=()=>setTool('horiz');$('toolVert').onclick=()=>setTool('vert');$('toolRect').onclick=()=>setTool('rect');$('toolFib').onclick=()=>setTool('fib');$('toolChannel').onclick=()=>setTool('channel');
+$('undoLine').onclick=()=>{drawings.pop();selectedDrawingIdx=-1;hideDrawDeleteBtn();draw();};
+$('clearLines').onclick=()=>{drawings=[];selectedDrawingIdx=-1;hideDrawDeleteBtn();draw();};
+$('toggleMA').onclick=()=>{showMA=!showMA;$('toggleMA').classList.toggle('tool-active',showMA);draw();};
+$('toggleEMA').onclick=()=>{showEMA=!showEMA;$('toggleEMA').classList.toggle('tool-active',showEMA);draw();};
+$('toggleBB').onclick=()=>{showBB=!showBB;$('toggleBB').classList.toggle('tool-active',showBB);draw();};
+$('toggleVWAP').onclick=()=>{showVWAP=!showVWAP;$('toggleVWAP').classList.toggle('tool-active',showVWAP);draw();};
+$('toggleRSI').onclick=()=>{showRSI=!showRSI;$('toggleRSI').classList.toggle('tool-active',showRSI);draw();};
+$('toggleSound').onclick=()=>{soundEnabled=!soundEnabled;$('toggleSound').textContent=soundEnabled?'🔊 Sound ON':'🔇 Sound OFF';};
+$('pause').onclick=()=>{if(gameMode!=='paper')return;ensureAudio();paused=!paused;$('pause').textContent=paused?'▶ Start scenario':'Ⅱ Pause';restartTickTimer();};
+$('speedSlider').oninput=function(){setSpeed(this.value);};
+$('spd01').onclick=()=>setSpeed(0.1);$('spd1').onclick=()=>setSpeed(1);$('spd2').onclick=()=>setSpeed(2);$('spd5').onclick=()=>setSpeed(5);
+$('popupOk').onclick=hidePopup;$('teacherClose').onclick=()=>$('teacherPanel').classList.remove('open');
+$('fullscreenBtn').onclick=()=>{if(!document.fullscreenElement&&!document.body.classList.contains('fake-fs'))document.documentElement.requestFullscreen?.().catch(()=>document.body.classList.add('fake-fs'));else if(document.fullscreenElement)document.exitFullscreen?.();else document.body.classList.remove('fake-fs');};
+
+$('loginBtn').onclick=()=>{setAuthMode('login');$('loginModal').classList.add('show');};
+$('closeLogin').onclick=()=>$('loginModal').classList.remove('show');
+$('tabLogin').onclick=()=>setAuthMode('login');$('tabSignup').onclick=()=>setAuthMode('signup');
+$('authSubmitBtn').onclick=handleAuthSubmit;$('logoutBtn').onclick=logoutAccount;
+
+$('friendsBtn').onclick=openFriendsModal;$('closeFriendsBtn').onclick=()=>$('friendsModal').classList.remove('show');
+$('addFriendBtn').onclick=addFriendByExactName;
+$('leaderboardBtn').onclick=openLeaderboardModal;$('closeLeaderboardBtn').onclick=()=>$('leaderboardModal').classList.remove('show');
+
+$('openMenuBtn').onclick=()=>$('menuModal').classList.add('show');
+$('closeMenuBtn').onclick=()=>$('menuModal').classList.remove('show');
+$('modeLosOnline').onclick=()=>beginMatchmaking('los_online');
+$('modeLosBot').onclick=()=>beginMatchmaking('los_bot');
+$('cancelMatchmakingBtn').onclick=cancelMatchmaking;
+$('mmInviteBtn').onclick=openFriendsModal;
+$('modePaper').onclick=()=>{exitArenaToPaper();$('menuModal').classList.remove('show');};
+$('exitArenaBtn').onclick=exitArenaToPaper;
+
+$('customInviteBtn').onclick=openFriendsModal;
+$('startCustomBtn').onclick=()=>{
+  if(!account){$('menuModal').classList.remove('show');setAuthMode('login');$('loginModal').classList.add('show');return;}
+  const mins=Math.max(1,Math.min(120,parseInt($('customMinutes').value,10)||10));
+  $('menuModal').classList.remove('show');
+  startCountdownAndLaunch('custom',mins);
+};
+
+$('modeQuizOnline').onclick=()=>startQuizBattle('quiz_online');
+$('modeQuizBot').onclick=()=>startQuizBattle('quiz_bot');
+$('exitQuizBtn').onclick=exitQuizBattle;
+$('customChatBtn').onclick=()=>$('customChatDrawer').classList.toggle('open');
+$('closeChatBtn').onclick=()=>$('customChatDrawer').classList.remove('open');
+$('chatForm').onsubmit=e=>{
+  e.preventDefault();
+  if(gameMode!=='custom') return;
+  const txt=($('chatInput').value||'').trim(); if(!txt) return;
+  customChatMessages.push({sender:account?account.username:'You',text:txt});
+  $('chatInput').value='';
+  renderChatMessages();
+};
+
+let selectedGamemodeNum = 3;
+function selectGamemode(num){
+  selectedGamemodeNum = num;
+  document.querySelectorAll('.mode-card[data-gm]').forEach(c=>{
+    c.classList.toggle('active-mode', Number(c.getAttribute('data-gm')) === num);
+  });
+  $('modeBadgeHeader').textContent = `MODE ${num}/20 · PAPER TRADE`;
+  $('menuModal').classList.remove('show');
+  logTrade(`Switched to Gamemode #${num} (of 20)`);
+}
+document.querySelectorAll('.mode-card[data-gm]').forEach(c=>{
+  c.onclick = () => selectGamemode(Number(c.getAttribute('data-gm')));
+});
+
+// Init
+loadAccountsStore();
+try {
+  const savedH=parseFloat(localStorage.getItem(CHART_HEIGHT_KEY));
+  if(savedH>=260&&savedH<=window.innerHeight*0.85) chartWrap.style.height=savedH+'px';
+} catch(e){}
+try {
+  const savedSession=localStorage.getItem(SESSION_KEY);
+  if(savedSession&&accountsStore[savedSession]){
+    currentUsernameLower=savedSession; account=accountsStore[savedSession];
+    cash=typeof account.cash==='number'?account.cash:100;
+    tokens=typeof account.tokens==='number'?account.tokens:0;
+    avgEntry=typeof account.avgEntry==='number'?account.avgEntry:0;
+    realized=typeof account.realized==='number'?account.realized:0;
+    tradeCount=typeof account.tradeCount==='number'?account.tradeCount:0;
+  }
+} catch(e){}
+refreshAccountUI(); makeScenario(); logTrade('PumpLab ready · cash $100.00'); updateUI();
+setTimeout(()=>$('pillLoader').classList.add('hidden'), 1100);
+</script>
+</body>
+</html>
